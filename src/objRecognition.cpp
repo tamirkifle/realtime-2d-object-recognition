@@ -11,16 +11,31 @@
  *   'q' - Quit
  *   't' - Toggle threshold view
  *   's' - Save current frame
+ *   'a' - Toggle saturation enhancement
+ *   '+/-' - Adjust manual threshold
+ *   'd' - Toggle dynamic threshold
  *   'n' - Training mode (collect features)
  */
 
  #include <opencv2/opencv.hpp>
  #include <iostream>
  #include <string>
+ #include <ctime>
+ #include <iomanip>
+ #include <sstream>
+ #include "threshold.h"
+ 
+ std::string getTimestamp() {
+   auto now = std::time(nullptr);
+   auto tm = *std::localtime(&now);
+   std::ostringstream oss;
+   oss << std::put_time(&tm, "%Y%m%d_%H%M%S");
+   return oss.str();
+ }
  
  int main(int argc, char *argv[]) {
    cv::VideoCapture *capdev;
-   int camera_id = 3;
+   int camera_id = 0;
  
    capdev = new cv::VideoCapture(camera_id);
    if (!capdev->isOpened()) {
@@ -37,10 +52,19 @@
  
    cv::Mat frame;
    bool show_threshold = true;
+   bool use_saturation = false;
+   bool use_dynamic = true;
+   int manual_threshold = 128;
    int save_count = 0;
  
    std::cout << "Object Recognition System Started" << std::endl;
-   std::cout << "Controls: 'q'=quit, 't'=toggle threshold, 's'=save" << std::endl;
+   std::cout << "Controls:" << std::endl;
+   std::cout << "  'q' - Quit" << std::endl;
+   std::cout << "  't' - Toggle threshold view" << std::endl;
+   std::cout << "  's' - Save frame" << std::endl;
+   std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
+   std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
+   std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
  
    while (true) {
      *capdev >> frame;
@@ -50,8 +74,8 @@
      }
  
      cv::Mat thresholded;
-     cv::cvtColor(frame, thresholded, cv::COLOR_BGR2GRAY);
-     cv::threshold(thresholded, thresholded, 128, 255, cv::THRESH_BINARY_INV);
+     int threshold_used = use_dynamic ? -1 : manual_threshold;
+     thresholdPipeline(frame, thresholded, use_saturation, threshold_used);
  
      cv::imshow("Original", frame);
      if (show_threshold) {
@@ -71,7 +95,24 @@
      } else if (key == 's') {
        std::string filename = "frame_" + std::to_string(save_count++) + ".jpg";
        cv::imwrite(filename, frame);
-       std::cout << "Saved " << filename << std::endl;
+       std::string thresh_filename = "threshold_" + std::to_string(save_count - 1) + ".jpg";
+       cv::imwrite(thresh_filename, thresholded);
+       std::cout << "Saved " << filename << " and " << thresh_filename << std::endl;
+     } else if (key == 'a') {
+       use_saturation = !use_saturation;
+       std::cout << "Saturation enhancement: " << (use_saturation ? "ON" : "OFF") << std::endl;
+     } else if (key == 'd') {
+       use_dynamic = !use_dynamic;
+       std::cout << "Dynamic threshold: " << (use_dynamic ? "ON" : "OFF") << std::endl;
+       if (!use_dynamic) {
+         std::cout << "Manual threshold: " << manual_threshold << std::endl;
+       }
+     } else if (key == '+' || key == '=') {
+       manual_threshold = std::min(255, manual_threshold + 5);
+       std::cout << "Manual threshold: " << manual_threshold << std::endl;
+     } else if (key == '-' || key == '_') {
+       manual_threshold = std::max(0, manual_threshold - 5);
+       std::cout << "Manual threshold: " << manual_threshold << std::endl;
      }
    }
  
