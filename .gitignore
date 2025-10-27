@@ -1,0 +1,31 @@
+# Compiled files
+bin/
+*.o
+*.dSYM/
+
+# MacOS
+.DS_Store
+
+# IDE
+.vscode/
+*.swp
+*.swo
+
+# Image/Video outputs
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.avi
+
+# Data files (keep structure, ignore content)
+data/*.csv
+!data/.gitkeep
+
+# Libraries
+lib/*
+*.onnx
+
+# Report drafts
+*.pdf
+!report/final_report.pdf

@@ -1,0 +1,69 @@
+# Project 2: Real-time 2D Object Recognition System
+
+**Author:** Tamir Yirga  
+**Course:** CS 5330 Computer Vision  
+**Date:** October 2025
+
+## Overview
+
+Real-time object recognition system built with C++14 and OpenCV 4.9.0. The system performs:
+- Video thresholding to separate objects from background
+- Morphological filtering for noise reduction
+- Connected components analysis for segmentation
+- Feature extraction (moments, bounding boxes, shape descriptors)
+- Nearest-neighbor classification using trained object database
+
+## Target Objects
+
+1. Gold metal keys
+2. Knife (black handle, silver blade)
+3. Grey comb
+4. Black spiral notebook
+5. Black pen
+
+## Build Instructions
+
+```bash
+cd src
+make
+```
+
+## Run Instructions
+
+```bash
+cd bin
+./objRecognition
+```
+
+### Controls
+
+- `q` - Quit application
+- `t` - Toggle threshold view
+- `s` - Save current frame
+- `n` - Enter training mode (to be implemented)
+
+## Project Structure
+
+```
+project2/
+├── include/          # Header files
+├── src/              # Source files
+│   ├── objRecognition.cpp
+│   └── Makefile
+├── data/             # Training database
+├── bin/              # Compiled executables
+└── README.md
+```
+
+## Requirements
+
+- C++14 compiler (g++)
+- OpenCV 4.9.0
+- macOS (tested on Apple Silicon)
+- pkg-config
+
+## Status
+
+**Current Milestone:** Task 1 - Thresholding  
+**Completed:** Basic video capture framework  
+**In Progress:** Enhanced thresholding with preprocessing
