@@ -16,6 +16,8 @@
  *   'f' - Toggle features view (axis, oriented bbox)
  *   'i' - Toggle region info on annotated view
  *   'p' - Print feature vectors for all regions
+ *   'n' - Training mode (save labeled features to database)
+ *   'v' - View database contents
  *   's' - Save current frame (all views)
  *   'a' - Toggle saturation enhancement
  *   '+/-' - Adjust manual threshold
@@ -23,7 +25,6 @@
  *   '[/]' - Adjust morphology closing size
  *   '{/}' - Adjust morphology opening size
  *   '</>' - Adjust minimum region area
- *   'n' - Training mode (collect features)
  */
 
  #include <opencv2/opencv.hpp>
@@ -36,6 +37,9 @@
  #include "morphology.h"
  #include "segmentation.h"
  #include "features.h"
+ #include "database.h"
+ 
+ #define DATABASE_FILE "../data/object_db.csv"
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -92,6 +96,8 @@
    std::cout << "  'f' - Toggle features view" << std::endl;
    std::cout << "  'i' - Toggle region info overlay on annotated view" << std::endl;
    std::cout << "  'p' - Print feature vectors" << std::endl;
+   std::cout << "  'n' - Training mode (save labeled features)" << std::endl;
+   std::cout << "  'v' - View database contents" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
@@ -99,6 +105,12 @@
    std::cout << "  '['/']' - Adjust closing size (fill holes)" << std::endl;
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
    std::cout << "  '<'/'>' - Adjust minimum region area %" << std::endl;
+   
+   if (!databaseExists(DATABASE_FILE)) {
+     createDatabase(DATABASE_FILE);
+   } else {
+     std::cout << "\nUsing existing database: " << DATABASE_FILE << std::endl;
+   }
  
    while (true) {
      *capdev >> frame;
@@ -225,6 +237,40 @@
          printFeatureVector(feature_vectors[i], label);
        }
        std::cout << "====================================\n" << std::endl;
+     } else if (key == 'n') {
+       if (feature_vectors.empty()) {
+         std::cout << "No regions detected! Place an object in view." << std::endl;
+       } else if (feature_vectors.size() > 1) {
+         std::cout << "Multiple regions detected (" << feature_vectors.size() 
+                   << "). Training works best with one object at a time." << std::endl;
+         std::cout << "Proceeding with the largest region..." << std::endl;
+         
+         std::string label = promptForLabel();
+         if (!label.empty()) {
+           writeFeatureToDatabase(DATABASE_FILE, label, feature_vectors[0]);
+           std::cout << "Saved '" << label << "' to database." << std::endl;
+           printFeatureVector(feature_vectors[0], label);
+         } else {
+           std::cout << "Training cancelled (empty label)." << std::endl;
+         }
+       } else {
+         std::string label = promptForLabel();
+         if (!label.empty()) {
+           writeFeatureToDatabase(DATABASE_FILE, label, feature_vectors[0]);
+           std::cout << "Saved '" << label << "' to database." << std::endl;
+           printFeatureVector(feature_vectors[0], label);
+         } else {
+           std::cout << "Training cancelled (empty label)." << std::endl;
+         }
+       }
+     } else if (key == 'v') {
+       std::vector<LabeledFeature> database;
+       int count = readDatabase(DATABASE_FILE, database);
+       if (count > 0) {
+         printDatabase(database);
+       } else if (count == 0) {
+         std::cout << "Database is empty. Use 'n' to add training samples." << std::endl;
+       }
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
        std::string original_filename = "original_" + timestamp + ".jpg";

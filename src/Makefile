@@ -8,8 +8,8 @@ BINDIR = ../bin
 
 all: objRecognition
 
-objRecognition: objRecognition.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp
-	$(CXX) $(CXXFLAGS) objRecognition.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp -o $(BINDIR)/objRecognition $(LDFLAGS)
+objRecognition: objRecognition.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp database.cpp
+	$(CXX) $(CXXFLAGS) objRecognition.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp database.cpp -o $(BINDIR)/objRecognition $(LDFLAGS)
 
 clean:
 	rm -f $(BINDIR)/*
