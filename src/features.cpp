@@ -70,8 +70,14 @@
    float width = max_x - min_x;
    float height = max_y - min_y;
    
+   float rotated_center_x = (min_x + max_x) / 2.0;
+   float rotated_center_y = (min_y + max_y) / 2.0;
+   
+   float obb_center_x = centroid.x + (rotated_center_x * cos_angle + rotated_center_y * sin_angle);
+   float obb_center_y = centroid.y + (-rotated_center_x * sin_angle + rotated_center_y * cos_angle);
+   
    cv::RotatedRect obb;
-   obb.center = cv::Point2f(centroid.x, centroid.y);
+   obb.center = cv::Point2f(obb_center_x, obb_center_y);
    obb.size = cv::Size2f(width, height);
    obb.angle = angle * 180.0 / CV_PI;
    
