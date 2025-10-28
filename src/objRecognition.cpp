@@ -70,9 +70,7 @@
    int manual_threshold = 128;
    int morph_close_size = 5;
    int morph_open_size = 3;
-   int min_region_area = 500;
- 
-   std::map<int, cv::Vec3b> color_map;
+   float min_area_percent = 0.5;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -87,7 +85,7 @@
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
    std::cout << "  '['/']' - Adjust closing size (fill holes)" << std::endl;
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
-   std::cout << "  '<'/'>' - Adjust minimum region area" << std::endl;
+   std::cout << "  '<'/'>' - Adjust minimum region area %" << std::endl;
  
    while (true) {
      *capdev >> frame;
@@ -106,6 +104,9 @@
      cv::Mat labels, stats, centroids;
      int num_regions = connectedComponents(cleaned, labels, stats, centroids);
  
+     int total_pixels = frame.rows * frame.cols;
+     int min_region_area = static_cast<int>(total_pixels * min_area_percent / 100.0);
+ 
      std::vector<int> valid_labels;
      filterRegionsByArea(labels, stats, min_region_area, valid_labels);
  
@@ -113,7 +114,14 @@
      extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
  
      cv::Mat region_map;
-     createColoredRegionMap(labels, valid_labels, region_map, &color_map);
+     createColoredRegionMap(labels, valid_labels, region_map, nullptr);
+ 
+     static int frame_count = 0;
+     if (frame_count++ % 30 == 0 && !valid_labels.empty()) {
+       std::cout << "Frame info: " << valid_labels.size() << " regions, "
+                 << "min area: " << min_region_area << " px (" 
+                 << min_area_percent << "%)" << std::endl;
+     }
  
      cv::Mat display_frame = frame.clone();
      if (show_region_info && !region_stats.empty()) {
@@ -169,7 +177,8 @@
        cv::imwrite(cleaned_filename, cleaned);
        cv::imwrite(regions_filename, region_map);
        std::cout << "Saved frames with timestamp: " << timestamp << std::endl;
-       std::cout << "  Found " << valid_labels.size() << " regions" << std::endl;
+       std::cout << "  Found " << valid_labels.size() << " regions (min area: " 
+                 << min_region_area << " pixels = " << min_area_percent << "%)" << std::endl;
      } else if (key == 'a') {
        use_saturation = !use_saturation;
        std::cout << "Saturation enhancement: " << (use_saturation ? "ON" : "OFF") << std::endl;
@@ -198,11 +207,15 @@
        morph_open_size = std::min(21, morph_open_size + 2);
        std::cout << "Opening size (remove noise): " << morph_open_size << std::endl;
      } else if (key == '<' || key == ',') {
-       min_region_area = std::max(100, min_region_area - 100);
-       std::cout << "Minimum region area: " << min_region_area << " pixels" << std::endl;
+       min_area_percent = std::max(0.1f, min_area_percent - 0.1f);
+       int area_pixels = static_cast<int>(total_pixels * min_area_percent / 100.0);
+       std::cout << "Minimum region area: " << min_area_percent << "% (" 
+                 << area_pixels << " pixels)" << std::endl;
      } else if (key == '>' || key == '.') {
-       min_region_area = std::min(10000, min_region_area + 100);
-       std::cout << "Minimum region area: " << min_region_area << " pixels" << std::endl;
+       min_area_percent = std::min(10.0f, min_area_percent + 0.1f);
+       int area_pixels = static_cast<int>(total_pixels * min_area_percent / 100.0);
+       std::cout << "Minimum region area: " << min_area_percent << "% (" 
+                 << area_pixels << " pixels)" << std::endl;
      }
    }
  
