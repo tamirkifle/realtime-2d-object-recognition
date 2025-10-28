@@ -13,8 +13,10 @@
  *   'm' - Toggle morphology (cleaned) view
  *   'r' - Toggle regions view
  *   'o' - Toggle annotated (overlay) view
+ *   'f' - Toggle features view (axis, oriented bbox)
  *   'i' - Toggle region info on annotated view
- *   's' - Save current frame (all 5 views)
+ *   'p' - Print feature vectors for all regions
+ *   's' - Save current frame (all views)
  *   'a' - Toggle saturation enhancement
  *   '+/-' - Adjust manual threshold
  *   'd' - Toggle dynamic threshold
@@ -33,6 +35,7 @@
  #include "threshold.h"
  #include "morphology.h"
  #include "segmentation.h"
+ #include "features.h"
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -44,7 +47,7 @@
  
  int main(int argc, char *argv[]) {
    cv::VideoCapture *capdev;
-   int camera_id = 3;
+   int camera_id = 0;
  
    capdev = new cv::VideoCapture(camera_id);
    if (!capdev->isOpened()) {
@@ -61,12 +64,14 @@
    cv::namedWindow("Cleaned", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
+   cv::namedWindow("Features", cv::WINDOW_AUTOSIZE);
  
    cv::Mat frame;
    bool show_threshold = true;
    bool show_cleaned = true;
    bool show_regions = true;
    bool show_annotated = true;
+   bool show_features = true;
    bool show_region_info = true;
    bool use_saturation = false;
    bool use_dynamic = true;
@@ -84,8 +89,10 @@
    std::cout << "  'm' - Toggle morphology (cleaned) view" << std::endl;
    std::cout << "  'r' - Toggle regions view" << std::endl;
    std::cout << "  'o' - Toggle annotated view" << std::endl;
+   std::cout << "  'f' - Toggle features view" << std::endl;
    std::cout << "  'i' - Toggle region info overlay on annotated view" << std::endl;
-   std::cout << "  's' - Save all 5 frames" << std::endl;
+   std::cout << "  'p' - Print feature vectors" << std::endl;
+   std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
@@ -127,6 +134,25 @@
        drawRegionInfo(annotated_frame, region_stats, true, true, true);
      }
  
+     cv::Mat features_frame = frame.clone();
+     std::vector<FeatureVector> feature_vectors;
+     
+     for (const auto &rs : region_stats) {
+       cv::Moments moments = computeCentralMoments(labels, rs.label);
+       double angle = computeOrientationAngle(moments);
+       cv::RotatedRect obb = computeOrientedBoundingBox(labels, rs.label, rs.centroid, angle);
+       
+       drawOrientationAxis(features_frame, rs.centroid, angle, 50);
+       drawOrientedBoundingBox(features_frame, obb);
+       
+       FeatureVector fv;
+       extractFeatures(labels, rs.label, rs.bbox, rs.centroid, rs.area, fv);
+       feature_vectors.push_back(fv);
+       
+       cv::Point text_pos(rs.bbox.x, rs.bbox.y + rs.bbox.height + 15);
+       drawFeatureText(features_frame, fv, text_pos);
+     }
+ 
      static int frame_count = 0;
      if (frame_count++ % 30 == 0 && !valid_labels.empty()) {
        std::cout << "Frame info: " << valid_labels.size() << " regions, "
@@ -146,6 +172,9 @@
      }
      if (show_annotated) {
        cv::imshow("Annotated", annotated_frame);
+     }
+     if (show_features) {
+       cv::imshow("Features", features_frame);
      }
  
      char key = cv::waitKey(10);
@@ -179,9 +208,23 @@
        } else {
          cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
        }
+     } else if (key == 'f') {
+       show_features = !show_features;
+       if (!show_features) {
+         cv::destroyWindow("Features");
+       } else {
+         cv::namedWindow("Features", cv::WINDOW_AUTOSIZE);
+       }
      } else if (key == 'i') {
        show_region_info = !show_region_info;
        std::cout << "Region info overlay: " << (show_region_info ? "ON" : "OFF") << std::endl;
+     } else if (key == 'p') {
+       std::cout << "\n========== FEATURE VECTORS ==========" << std::endl;
+       for (size_t i = 0; i < feature_vectors.size(); i++) {
+         std::string label = "Region " + std::to_string(i + 1);
+         printFeatureVector(feature_vectors[i], label);
+       }
+       std::cout << "====================================\n" << std::endl;
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
        std::string original_filename = "original_" + timestamp + ".jpg";
@@ -189,19 +232,27 @@
        std::string cleaned_filename = "cleaned_" + timestamp + ".jpg";
        std::string regions_filename = "regions_" + timestamp + ".jpg";
        std::string annotated_filename = "annotated_" + timestamp + ".jpg";
+       std::string features_filename = "features_" + timestamp + ".jpg";
        cv::imwrite(original_filename, frame);
        cv::imwrite(thresh_filename, thresholded);
        cv::imwrite(cleaned_filename, cleaned);
        cv::imwrite(regions_filename, region_map);
        cv::imwrite(annotated_filename, annotated_frame);
-       std::cout << "Saved 5 frames with timestamp: " << timestamp << std::endl;
+       cv::imwrite(features_filename, features_frame);
+       std::cout << "Saved 6 frames with timestamp: " << timestamp << std::endl;
        std::cout << "  - " << original_filename << std::endl;
        std::cout << "  - " << thresh_filename << std::endl;
        std::cout << "  - " << cleaned_filename << std::endl;
        std::cout << "  - " << regions_filename << std::endl;
        std::cout << "  - " << annotated_filename << std::endl;
+       std::cout << "  - " << features_filename << std::endl;
        std::cout << "  Found " << valid_labels.size() << " regions (min area: " 
                  << min_region_area << " pixels = " << min_area_percent << "%)" << std::endl;
+       std::cout << "\nFeature vectors saved:" << std::endl;
+       for (size_t i = 0; i < feature_vectors.size(); i++) {
+         std::string label = "Region " + std::to_string(i + 1);
+         printFeatureVector(feature_vectors[i], label);
+       }
      } else if (key == 'a') {
        use_saturation = !use_saturation;
        std::cout << "Saturation enhancement: " << (use_saturation ? "ON" : "OFF") << std::endl;

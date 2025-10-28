@@ -42,8 +42,10 @@ cd bin
 - `m` - Toggle morphology (cleaned) view
 - `r` - Toggle regions view (colored region map)
 - `o` - Toggle annotated view (with bounding boxes and labels)
+- `f` - Toggle features view (orientation axis and oriented bounding box)
 - `i` - Toggle region info overlay on annotated view
-- `s` - Save all 5 frames (original, thresholded, cleaned, regions, annotated)
+- `p` - Print feature vectors to console
+- `s` - Save all 6 frames (original, thresholded, cleaned, regions, annotated, features) + feature vectors
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
 - `+/-` - Increase/decrease manual threshold value
