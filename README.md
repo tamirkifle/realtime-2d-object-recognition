@@ -39,7 +39,13 @@ cd bin
 
 - `q` - Quit application
 - `t` - Toggle threshold view
-- `s` - Save current frame
+- `m` - Toggle morphology (cleaned) view
+- `s` - Save current frame (saves original, thresholded, and cleaned)
+- `a` - Toggle saturation enhancement
+- `d` - Toggle dynamic threshold (auto-compute vs manual)
+- `+/-` - Increase/decrease manual threshold value
+- `[/]` - Decrease/increase morphological closing size (fill holes)
+- `{/}` - Decrease/increase morphological opening size (remove noise)
 - `n` - Enter training mode (to be implemented)
 
 ## Project Structure
@@ -64,6 +70,15 @@ project2/
 
 ## Status
 
-**Current Milestone:** Task 1 - Thresholding  
-**Completed:** Basic video capture framework  
-**In Progress:** Enhanced thresholding with preprocessing
+**Current Milestone:** Task 2 - Morphological Filtering  
+**Completed:** 
+- Basic video capture framework
+- Enhanced thresholding with Gaussian blur preprocessing
+- Dynamic threshold using ISODATA (k-means with k=2)
+- Saturation-based enhancement for colored objects
+- Interactive threshold adjustment
+- Morphological filtering (erosion, dilation, opening, closing)
+- Configurable cleanup pipeline (closing then opening)
+- Interactive morphology parameter adjustment
+
+**Next:** Task 3 - Connected components segmentation
