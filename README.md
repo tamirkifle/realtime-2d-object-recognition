@@ -40,12 +40,15 @@ cd bin
 - `q` - Quit application
 - `t` - Toggle threshold view
 - `m` - Toggle morphology (cleaned) view
-- `s` - Save current frame (saves original, thresholded, and cleaned)
+- `r` - Toggle regions view (colored region map)
+- `i` - Toggle region info overlay (bounding boxes, centroids, area labels)
+- `s` - Save current frame (saves original, thresholded, cleaned, and regions)
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
 - `+/-` - Increase/decrease manual threshold value
 - `[/]` - Decrease/increase morphological closing size (fill holes)
 - `{/}` - Decrease/increase morphological opening size (remove noise)
+- `</>` - Decrease/increase minimum region area threshold
 - `n` - Enter training mode (to be implemented)
 
 ## Project Structure
@@ -70,7 +73,7 @@ project2/
 
 ## Status
 
-**Current Milestone:** Task 2 - Morphological Filtering  
+**Current Milestone:** Task 3 - Connected Components Segmentation  
 **Completed:** 
 - Basic video capture framework
 - Enhanced thresholding with Gaussian blur preprocessing
@@ -80,5 +83,11 @@ project2/
 - Morphological filtering (erosion, dilation, opening, closing)
 - Configurable cleanup pipeline (closing then opening)
 - Interactive morphology parameter adjustment
+- Connected components analysis using OpenCV
+- Region filtering by minimum area
+- Region statistics extraction (area, centroid, bounding box, border detection)
+- Colored region map visualization with random colors
+- Region info overlay (bounding boxes, centroids, area labels)
+- Interactive minimum area adjustment
 
-**Next:** Task 3 - Connected components segmentation
+**Next:** Task 4 - Feature extraction (moments, oriented bounding box)

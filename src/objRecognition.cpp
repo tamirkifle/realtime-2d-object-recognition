@@ -11,12 +11,15 @@
  *   'q' - Quit
  *   't' - Toggle threshold view
  *   'm' - Toggle morphology (cleaned) view
+ *   'r' - Toggle regions view
+ *   'i' - Toggle region info (bounding boxes, centroids)
  *   's' - Save current frame
  *   'a' - Toggle saturation enhancement
  *   '+/-' - Adjust manual threshold
  *   'd' - Toggle dynamic threshold
  *   '[/]' - Adjust morphology closing size
  *   '{/}' - Adjust morphology opening size
+ *   '</>' - Adjust minimum region area
  *   'n' - Training mode (collect features)
  */
 
@@ -28,6 +31,7 @@
  #include <sstream>
  #include "threshold.h"
  #include "morphology.h"
+ #include "segmentation.h"
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -54,27 +58,36 @@
    cv::namedWindow("Original", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Thresholded", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Cleaned", cv::WINDOW_AUTOSIZE);
+   cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
  
    cv::Mat frame;
    bool show_threshold = true;
    bool show_cleaned = true;
+   bool show_regions = true;
+   bool show_region_info = true;
    bool use_saturation = false;
    bool use_dynamic = true;
    int manual_threshold = 128;
    int morph_close_size = 5;
    int morph_open_size = 3;
+   int min_region_area = 500;
+ 
+   std::map<int, cv::Vec3b> color_map;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
    std::cout << "  'q' - Quit" << std::endl;
    std::cout << "  't' - Toggle threshold view" << std::endl;
    std::cout << "  'm' - Toggle morphology (cleaned) view" << std::endl;
+   std::cout << "  'r' - Toggle regions view" << std::endl;
+   std::cout << "  'i' - Toggle region info overlay" << std::endl;
    std::cout << "  's' - Save frame" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
    std::cout << "  '['/']' - Adjust closing size (fill holes)" << std::endl;
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
+   std::cout << "  '<'/'>' - Adjust minimum region area" << std::endl;
  
    while (true) {
      *capdev >> frame;
@@ -90,12 +103,32 @@
      cv::Mat cleaned;
      morphCleanup(thresholded, cleaned, morph_close_size, morph_open_size);
  
-     cv::imshow("Original", frame);
+     cv::Mat labels, stats, centroids;
+     int num_regions = connectedComponents(cleaned, labels, stats, centroids);
+ 
+     std::vector<int> valid_labels;
+     filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+ 
+     std::vector<RegionStats> region_stats;
+     extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
+ 
+     cv::Mat region_map;
+     createColoredRegionMap(labels, valid_labels, region_map, &color_map);
+ 
+     cv::Mat display_frame = frame.clone();
+     if (show_region_info && !region_stats.empty()) {
+       drawRegionInfo(display_frame, region_stats, true, true, true);
+     }
+ 
+     cv::imshow("Original", display_frame);
      if (show_threshold) {
        cv::imshow("Thresholded", thresholded);
      }
      if (show_cleaned) {
        cv::imshow("Cleaned", cleaned);
+     }
+     if (show_regions) {
+       cv::imshow("Regions", region_map);
      }
  
      char key = cv::waitKey(10);
@@ -115,16 +148,28 @@
        } else {
          cv::namedWindow("Cleaned", cv::WINDOW_AUTOSIZE);
        }
+     } else if (key == 'r') {
+       show_regions = !show_regions;
+       if (!show_regions) {
+         cv::destroyWindow("Regions");
+       } else {
+         cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
+       }
+     } else if (key == 'i') {
+       show_region_info = !show_region_info;
+       std::cout << "Region info overlay: " << (show_region_info ? "ON" : "OFF") << std::endl;
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
        std::string frame_filename = "frame_" + timestamp + ".jpg";
        std::string thresh_filename = "threshold_" + timestamp + ".jpg";
        std::string cleaned_filename = "cleaned_" + timestamp + ".jpg";
-       cv::imwrite(frame_filename, frame);
+       std::string regions_filename = "regions_" + timestamp + ".jpg";
+       cv::imwrite(frame_filename, display_frame);
        cv::imwrite(thresh_filename, thresholded);
        cv::imwrite(cleaned_filename, cleaned);
-       std::cout << "Saved " << frame_filename << ", " << thresh_filename 
-                 << ", and " << cleaned_filename << std::endl;
+       cv::imwrite(regions_filename, region_map);
+       std::cout << "Saved frames with timestamp: " << timestamp << std::endl;
+       std::cout << "  Found " << valid_labels.size() << " regions" << std::endl;
      } else if (key == 'a') {
        use_saturation = !use_saturation;
        std::cout << "Saturation enhancement: " << (use_saturation ? "ON" : "OFF") << std::endl;
@@ -141,17 +186,23 @@
        manual_threshold = std::max(0, manual_threshold - 5);
        std::cout << "Manual threshold: " << manual_threshold << std::endl;
      } else if (key == '[') {
-       morph_close_size = std::max(0, morph_close_size - 1);
+       morph_close_size = std::max(0, morph_close_size - 2);
        std::cout << "Closing size (fill holes): " << morph_close_size << std::endl;
      } else if (key == ']') {
-       morph_close_size = std::min(21, morph_close_size + 1);
+       morph_close_size = std::min(21, morph_close_size + 2);
        std::cout << "Closing size (fill holes): " << morph_close_size << std::endl;
      } else if (key == '{') {
-       morph_open_size = std::max(0, morph_open_size - 1);
+       morph_open_size = std::max(0, morph_open_size - 2);
        std::cout << "Opening size (remove noise): " << morph_open_size << std::endl;
      } else if (key == '}') {
-       morph_open_size = std::min(21, morph_open_size + 1);
+       morph_open_size = std::min(21, morph_open_size + 2);
        std::cout << "Opening size (remove noise): " << morph_open_size << std::endl;
+     } else if (key == '<' || key == ',') {
+       min_region_area = std::max(100, min_region_area - 100);
+       std::cout << "Minimum region area: " << min_region_area << " pixels" << std::endl;
+     } else if (key == '>' || key == '.') {
+       min_region_area = std::min(10000, min_region_area + 100);
+       std::cout << "Minimum region area: " << min_region_area << " pixels" << std::endl;
      }
    }
  
