@@ -178,7 +178,7 @@
    return 0;
  }
  
- int printFeatureVector(FeatureVector &features, std::string label) {
+ int printFeatureVector(const FeatureVector &features, std::string label) {
    if (!label.empty()) {
      std::cout << "Feature Vector for: " << label << std::endl;
    } else {

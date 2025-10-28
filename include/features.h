@@ -147,6 +147,6 @@
   * @param label Optional label/name for the object
   * @return 0 on success
   */
- int printFeatureVector(FeatureVector &features, std::string label = "");
+ int printFeatureVector(const FeatureVector &features, std::string label = "");
  
  #endif
