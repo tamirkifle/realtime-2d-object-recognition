@@ -73,7 +73,7 @@
    cv::RotatedRect obb;
    obb.center = cv::Point2f(centroid.x, centroid.y);
    obb.size = cv::Size2f(width, height);
-   obb.angle = -angle * 180.0 / CV_PI;
+   obb.angle = angle * 180.0 / CV_PI;
    
    return obb;
  }
