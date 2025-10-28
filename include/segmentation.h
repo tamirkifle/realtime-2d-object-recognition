@@ -71,11 +71,13 @@
   * @param labels Label map (CV_32S)
   * @param valid_labels Vector of region IDs to colorize
   * @param dst Output color image (CV_8UC3)
-  * @param color_map Optional pre-defined color map for consistent colors
+  * @param region_stats Region statistics for centroid tracking (optional)
+  * @param color_memory Previous frame's color assignments for persistence (optional)
   * @return 0 on success
   */
  int createColoredRegionMap(cv::Mat &labels, std::vector<int> &valid_labels,
-                            cv::Mat &dst, std::map<int, cv::Vec3b> *color_map = nullptr);
+                            cv::Mat &dst, std::vector<RegionStats> *region_stats = nullptr,
+                            std::map<int, std::pair<cv::Point, cv::Vec3b>> *color_memory = nullptr);
  
  /**
   * Finds the N largest regions by area

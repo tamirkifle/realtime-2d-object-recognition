@@ -48,7 +48,7 @@ cd bin
 - `+/-` - Increase/decrease manual threshold value
 - `[/]` - Decrease/increase morphological closing size (fill holes)
 - `{/}` - Decrease/increase morphological opening size (remove noise)
-- `</>` - Decrease/increase minimum region area threshold
+- `</>` - Decrease/increase minimum region area threshold (as % of frame)
 - `n` - Enter training mode (to be implemented)
 
 ## Project Structure
@@ -84,9 +84,10 @@ project2/
 - Configurable cleanup pipeline (closing then opening)
 - Interactive morphology parameter adjustment
 - Connected components analysis using OpenCV
-- Region filtering by minimum area
+- Region filtering by minimum area (percentage-based: default 0.5% of frame)
 - Region statistics extraction (area, centroid, bounding box, border detection)
-- Colored region map visualization with random colors
+- Colored region map visualization with centroid-based color tracking
+- Color persistence across frames (tracks regions by centroid proximity)
 - Region info overlay (bounding boxes, centroids, area labels)
 - Interactive minimum area adjustment
 

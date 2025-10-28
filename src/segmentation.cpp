@@ -67,20 +67,55 @@
  }
  
  int createColoredRegionMap(cv::Mat &labels, std::vector<int> &valid_labels,
-                            cv::Mat &dst, std::map<int, cv::Vec3b> *color_map) {
+                            cv::Mat &dst, std::vector<RegionStats> *region_stats,
+                            std::map<int, std::pair<cv::Point, cv::Vec3b>> *color_memory) {
    dst = cv::Mat::zeros(labels.size(), CV_8UC3);
    
-   std::map<int, cv::Vec3b> local_colors;
-   if (color_map == nullptr) {
-     color_map = &local_colors;
+   std::map<int, cv::Vec3b> label_to_color;
+   
+   if (region_stats != nullptr && color_memory != nullptr) {
+     std::map<int, std::pair<cv::Point, cv::Vec3b>> new_memory;
      
+     for (size_t i = 0; i < region_stats->size(); i++) {
+       const RegionStats &rs = (*region_stats)[i];
+       cv::Vec3b assigned_color;
+       bool color_found = false;
+       
+       double min_distance = 50.0;
+       for (auto &prev : *color_memory) {
+         cv::Point prev_centroid = prev.second.first;
+         double dx = rs.centroid.x - prev_centroid.x;
+         double dy = rs.centroid.y - prev_centroid.y;
+         double distance = std::sqrt(dx * dx + dy * dy);
+         
+         if (distance < min_distance) {
+           assigned_color = prev.second.second;
+           color_found = true;
+           min_distance = distance;
+         }
+       }
+       
+       if (!color_found) {
+         std::random_device rd;
+         std::mt19937 gen(rd());
+         std::uniform_int_distribution<> dis(50, 255);
+         assigned_color = cv::Vec3b(dis(gen), dis(gen), dis(gen));
+       }
+       
+       label_to_color[rs.label] = assigned_color;
+       new_memory[rs.label] = std::make_pair(rs.centroid, assigned_color);
+     }
+     
+     *color_memory = new_memory;
+     
+   } else {
      std::random_device rd;
      std::mt19937 gen(rd());
      std::uniform_int_distribution<> dis(50, 255);
      
      for (int label : valid_labels) {
        cv::Vec3b color(dis(gen), dis(gen), dis(gen));
-       (*color_map)[label] = color;
+       label_to_color[label] = color;
      }
    }
    
@@ -90,8 +125,8 @@
      
      for (int j = 0; j < labels.cols; j++) {
        int label = label_row[j];
-       if (label > 0 && color_map->find(label) != color_map->end()) {
-         dst_row[j] = (*color_map)[label];
+       if (label > 0 && label_to_color.find(label) != label_to_color.end()) {
+         dst_row[j] = label_to_color[label];
        }
      }
    }

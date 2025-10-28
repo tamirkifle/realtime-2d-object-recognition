@@ -71,6 +71,8 @@
    int morph_close_size = 5;
    int morph_open_size = 3;
    float min_area_percent = 0.5;
+   
+   std::map<int, std::pair<cv::Point, cv::Vec3b>> color_memory;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -114,7 +116,7 @@
      extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
  
      cv::Mat region_map;
-     createColoredRegionMap(labels, valid_labels, region_map, nullptr);
+     createColoredRegionMap(labels, valid_labels, region_map, &region_stats, &color_memory);
  
      static int frame_count = 0;
      if (frame_count++ % 30 == 0 && !valid_labels.empty()) {
