@@ -45,41 +45,7 @@
      return cv::RotatedRect(centroid, cv::Size2f(0, 0), 0);
    }
    
-   double cos_angle = cos(-angle);
-   double sin_angle = sin(-angle);
-   
-   std::vector<cv::Point2f> rotated_points;
-   for (const auto &pt : region_points) {
-     float dx = pt.x - centroid.x;
-     float dy = pt.y - centroid.y;
-     float rx = dx * cos_angle - dy * sin_angle;
-     float ry = dx * sin_angle + dy * cos_angle;
-     rotated_points.push_back(cv::Point2f(rx, ry));
-   }
-   
-   float min_x = rotated_points[0].x, max_x = rotated_points[0].x;
-   float min_y = rotated_points[0].y, max_y = rotated_points[0].y;
-   
-   for (const auto &pt : rotated_points) {
-     if (pt.x < min_x) min_x = pt.x;
-     if (pt.x > max_x) max_x = pt.x;
-     if (pt.y < min_y) min_y = pt.y;
-     if (pt.y > max_y) max_y = pt.y;
-   }
-   
-   float width = max_x - min_x;
-   float height = max_y - min_y;
-   
-   float rotated_center_x = (min_x + max_x) / 2.0;
-   float rotated_center_y = (min_y + max_y) / 2.0;
-   
-   float obb_center_x = centroid.x + (rotated_center_x * cos_angle + rotated_center_y * sin_angle);
-   float obb_center_y = centroid.y + (-rotated_center_x * sin_angle + rotated_center_y * cos_angle);
-   
-   cv::RotatedRect obb;
-   obb.center = cv::Point2f(obb_center_x, obb_center_y);
-   obb.size = cv::Size2f(width, height);
-   obb.angle = angle * 180.0 / CV_PI;
+   cv::RotatedRect obb = cv::minAreaRect(region_points);
    
    return obb;
  }
