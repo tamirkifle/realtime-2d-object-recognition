@@ -41,8 +41,9 @@ cd bin
 - `t` - Toggle threshold view
 - `m` - Toggle morphology (cleaned) view
 - `r` - Toggle regions view (colored region map)
-- `i` - Toggle region info overlay (bounding boxes, centroids, area labels)
-- `s` - Save current frame (saves original, thresholded, cleaned, and regions)
+- `o` - Toggle annotated view (with bounding boxes and labels)
+- `i` - Toggle region info overlay on annotated view
+- `s` - Save all 5 frames (original, thresholded, cleaned, regions, annotated)
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
 - `+/-` - Increase/decrease manual threshold value
@@ -90,5 +91,7 @@ project2/
 - Color persistence across frames (tracks regions by centroid proximity)
 - Region info overlay (bounding boxes, centroids, area labels)
 - Interactive minimum area adjustment
+- Separate windows for original and annotated views
+- Save all 5 processing stages with single keypress
 
 **Next:** Task 4 - Feature extraction (moments, oriented bounding box)

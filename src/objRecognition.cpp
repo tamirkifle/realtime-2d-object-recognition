@@ -12,8 +12,9 @@
  *   't' - Toggle threshold view
  *   'm' - Toggle morphology (cleaned) view
  *   'r' - Toggle regions view
- *   'i' - Toggle region info (bounding boxes, centroids)
- *   's' - Save current frame
+ *   'o' - Toggle annotated (overlay) view
+ *   'i' - Toggle region info on annotated view
+ *   's' - Save current frame (all 5 views)
  *   'a' - Toggle saturation enhancement
  *   '+/-' - Adjust manual threshold
  *   'd' - Toggle dynamic threshold
@@ -59,11 +60,13 @@
    cv::namedWindow("Thresholded", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Cleaned", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
+   cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
  
    cv::Mat frame;
    bool show_threshold = true;
    bool show_cleaned = true;
    bool show_regions = true;
+   bool show_annotated = true;
    bool show_region_info = true;
    bool use_saturation = false;
    bool use_dynamic = true;
@@ -80,8 +83,9 @@
    std::cout << "  't' - Toggle threshold view" << std::endl;
    std::cout << "  'm' - Toggle morphology (cleaned) view" << std::endl;
    std::cout << "  'r' - Toggle regions view" << std::endl;
-   std::cout << "  'i' - Toggle region info overlay" << std::endl;
-   std::cout << "  's' - Save frame" << std::endl;
+   std::cout << "  'o' - Toggle annotated view" << std::endl;
+   std::cout << "  'i' - Toggle region info overlay on annotated view" << std::endl;
+   std::cout << "  's' - Save all 5 frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
@@ -118,6 +122,11 @@
      cv::Mat region_map;
      createColoredRegionMap(labels, valid_labels, region_map, &region_stats, &color_memory);
  
+     cv::Mat annotated_frame = frame.clone();
+     if (show_region_info && !region_stats.empty()) {
+       drawRegionInfo(annotated_frame, region_stats, true, true, true);
+     }
+ 
      static int frame_count = 0;
      if (frame_count++ % 30 == 0 && !valid_labels.empty()) {
        std::cout << "Frame info: " << valid_labels.size() << " regions, "
@@ -125,12 +134,7 @@
                  << min_area_percent << "%)" << std::endl;
      }
  
-     cv::Mat display_frame = frame.clone();
-     if (show_region_info && !region_stats.empty()) {
-       drawRegionInfo(display_frame, region_stats, true, true, true);
-     }
- 
-     cv::imshow("Original", display_frame);
+     cv::imshow("Original", frame);
      if (show_threshold) {
        cv::imshow("Thresholded", thresholded);
      }
@@ -139,6 +143,9 @@
      }
      if (show_regions) {
        cv::imshow("Regions", region_map);
+     }
+     if (show_annotated) {
+       cv::imshow("Annotated", annotated_frame);
      }
  
      char key = cv::waitKey(10);
@@ -165,20 +172,34 @@
        } else {
          cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
        }
+     } else if (key == 'o') {
+       show_annotated = !show_annotated;
+       if (!show_annotated) {
+         cv::destroyWindow("Annotated");
+       } else {
+         cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
+       }
      } else if (key == 'i') {
        show_region_info = !show_region_info;
        std::cout << "Region info overlay: " << (show_region_info ? "ON" : "OFF") << std::endl;
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
-       std::string frame_filename = "frame_" + timestamp + ".jpg";
+       std::string original_filename = "original_" + timestamp + ".jpg";
        std::string thresh_filename = "threshold_" + timestamp + ".jpg";
        std::string cleaned_filename = "cleaned_" + timestamp + ".jpg";
        std::string regions_filename = "regions_" + timestamp + ".jpg";
-       cv::imwrite(frame_filename, display_frame);
+       std::string annotated_filename = "annotated_" + timestamp + ".jpg";
+       cv::imwrite(original_filename, frame);
        cv::imwrite(thresh_filename, thresholded);
        cv::imwrite(cleaned_filename, cleaned);
        cv::imwrite(regions_filename, region_map);
-       std::cout << "Saved frames with timestamp: " << timestamp << std::endl;
+       cv::imwrite(annotated_filename, annotated_frame);
+       std::cout << "Saved 5 frames with timestamp: " << timestamp << std::endl;
+       std::cout << "  - " << original_filename << std::endl;
+       std::cout << "  - " << thresh_filename << std::endl;
+       std::cout << "  - " << cleaned_filename << std::endl;
+       std::cout << "  - " << regions_filename << std::endl;
+       std::cout << "  - " << annotated_filename << std::endl;
        std::cout << "  Found " << valid_labels.size() << " regions (min area: " 
                  << min_region_area << " pixels = " << min_area_percent << "%)" << std::endl;
      } else if (key == 'a') {
