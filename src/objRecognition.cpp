@@ -320,18 +320,21 @@
          std::cout << "Database is empty. Use 'n' to add training samples." << std::endl;
        }
      } else if (key == 'c') {
-       if (database.empty()) {
-         std::cout << "Cannot enable classification mode: database is empty!" << std::endl;
-         std::cout << "Use 'n' to train objects first." << std::endl;
-       } else {
-         classification_mode = !classification_mode;
-         if (classification_mode) {
-           readDatabase(DATABASE_FILE, database);
-           computeStandardDeviations(database, std_devs);
-           std::cout << "Classification mode: ON (using " << database.size() << " samples)" << std::endl;
+       classification_mode = !classification_mode;
+       if (classification_mode) {
+         int count = readDatabase(DATABASE_FILE, database);
+         if (count <= 0) {
+           std::cout << "Cannot enable classification mode: database is empty!" << std::endl;
+           std::cout << "Use 'n' to train objects first." << std::endl;
+           classification_mode = false;
          } else {
-           std::cout << "Classification mode: OFF" << std::endl;
+           computeStandardDeviations(database, std_devs);
+           std::cout << "Classification mode: ON" << std::endl;
+           std::cout << "Loaded " << count << " training samples from database" << std::endl;
+           std::cout << "Unknown threshold: " << unknown_threshold << std::endl;
          }
+       } else {
+         std::cout << "Classification mode: OFF" << std::endl;
        }
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
