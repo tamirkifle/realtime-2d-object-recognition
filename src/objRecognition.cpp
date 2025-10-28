@@ -35,7 +35,7 @@
  
  int main(int argc, char *argv[]) {
    cv::VideoCapture *capdev;
-   int camera_id = 0;
+   int camera_id = 3;
  
    capdev = new cv::VideoCapture(camera_id);
    if (!capdev->isOpened()) {
@@ -55,7 +55,6 @@
    bool use_saturation = false;
    bool use_dynamic = true;
    int manual_threshold = 128;
-   int save_count = 0;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -93,11 +92,12 @@
          cv::namedWindow("Thresholded", cv::WINDOW_AUTOSIZE);
        }
      } else if (key == 's') {
-       std::string filename = "frame_" + std::to_string(save_count++) + ".jpg";
-       cv::imwrite(filename, frame);
-       std::string thresh_filename = "threshold_" + std::to_string(save_count - 1) + ".jpg";
+       std::string timestamp = getTimestamp();
+       std::string frame_filename = "frame_" + timestamp + ".jpg";
+       std::string thresh_filename = "threshold_" + timestamp + ".jpg";
+       cv::imwrite(frame_filename, frame);
        cv::imwrite(thresh_filename, thresholded);
-       std::cout << "Saved " << filename << " and " << thresh_filename << std::endl;
+       std::cout << "Saved " << frame_filename << " and " << thresh_filename << std::endl;
      } else if (key == 'a') {
        use_saturation = !use_saturation;
        std::cout << "Saturation enhancement: " << (use_saturation ? "ON" : "OFF") << std::endl;
