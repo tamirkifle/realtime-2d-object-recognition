@@ -26,6 +26,7 @@
  *   '[/]' - Adjust morphology closing size
  *   '{/}' - Adjust morphology opening size
  *   '</>' - Adjust minimum region area
+ *   'u/U' - Decrease/increase unknown object threshold
  */
 
  #include <opencv2/opencv.hpp>
@@ -86,6 +87,7 @@
    int morph_close_size = 5;
    int morph_open_size = 3;
    float min_area_percent = 0.5;
+   float unknown_threshold = 1.5;
    
    std::map<int, std::pair<cv::Point, cv::Vec3b>> color_memory;
    std::vector<LabeledFeature> database;
@@ -111,6 +113,7 @@
    std::cout << "  '['/']' - Adjust closing size (fill holes)" << std::endl;
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
    std::cout << "  '<'/'>' - Adjust minimum region area %" << std::endl;
+   std::cout << "  'u'/'U' - Adjust unknown object threshold" << std::endl;
    
    if (!databaseExists(DATABASE_FILE)) {
      createDatabase(DATABASE_FILE);
@@ -185,7 +188,7 @@
            std::string label_text;
            cv::Scalar color;
            
-           if (isUnknownObject(result.distance, 3.0)) {
+           if (isUnknownObject(result.distance, unknown_threshold)) {
              label_text = "UNKNOWN";
              color = cv::Scalar(0, 0, 255);
            } else {
@@ -193,15 +196,18 @@
              color = cv::Scalar(0, 255, 0);
            }
            
-           label_text += " (" + std::to_string(static_cast<int>(result.confidence * 100)) + "%)";
+           std::ostringstream oss;
+           oss << label_text << " (d=" << std::fixed << std::setprecision(2) 
+               << result.distance << ", " << static_cast<int>(result.confidence * 100) << "%)";
+           label_text = oss.str();
            
            cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
            
            cv::putText(annotated_frame, label_text, text_pos, 
-                       cv::FONT_HERSHEY_SIMPLEX, 0.8, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                        cv::Scalar(0, 0, 0), 3);
            cv::putText(annotated_frame, label_text, text_pos, 
-                       cv::FONT_HERSHEY_SIMPLEX, 0.8, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                        color, 2);
          }
        }
@@ -392,6 +398,12 @@
        int area_pixels = static_cast<int>(total_pixels * min_area_percent / 100.0);
        std::cout << "Minimum region area: " << min_area_percent << "% (" 
                  << area_pixels << " pixels)" << std::endl;
+     } else if (key == 'u') {
+       unknown_threshold = std::max(0.5f, unknown_threshold - 0.1f);
+       std::cout << "Unknown object threshold: " << unknown_threshold << std::endl;
+     } else if (key == 'U') {
+       unknown_threshold = std::min(5.0f, unknown_threshold + 0.1f);
+       std::cout << "Unknown object threshold: " << unknown_threshold << std::endl;
      }
    }
  
