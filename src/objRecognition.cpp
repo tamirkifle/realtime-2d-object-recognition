@@ -47,7 +47,7 @@
  
  int main(int argc, char *argv[]) {
    cv::VideoCapture *capdev;
-   int camera_id = 0;
+   int camera_id = 3;
  
    capdev = new cv::VideoCapture(camera_id);
    if (!capdev->isOpened()) {

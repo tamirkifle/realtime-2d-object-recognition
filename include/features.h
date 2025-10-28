@@ -49,7 +49,7 @@
   * @return RotatedRect representing the oriented bounding box
   */
  cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
-                                             cv::Point centroid, double angle);
+                                             const cv::Point &centroid, double angle);
  
  /**
   * Computes percent filled (region area / bounding box area)
@@ -57,7 +57,7 @@
   * @param bbox Axis-aligned bounding box
   * @return Percent filled (0.0 to 1.0)
   */
- double computePercentFilled(int region_area, cv::Rect &bbox);
+ double computePercentFilled(int region_area, const cv::Rect &bbox);
  
  /**
   * Computes aspect ratio (height / width) of oriented bounding box
@@ -103,8 +103,8 @@
   * @param features Output feature vector
   * @return 0 on success
   */
- int extractFeatures(cv::Mat &labels, int region_label, cv::Rect &bbox,
-                     cv::Point &centroid, int area, FeatureVector &features);
+ int extractFeatures(cv::Mat &labels, int region_label, const cv::Rect &bbox,
+                     const cv::Point &centroid, int area, FeatureVector &features);
  
  /**
   * Draws the axis of least central moment on image

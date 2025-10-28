@@ -60,7 +60,7 @@
    return 0;
  }
  
- bool touchesBorder(cv::Rect &bbox, cv::Size image_size) {
+ bool touchesBorder(const cv::Rect &bbox, cv::Size image_size) {
    return (bbox.x == 0 || bbox.y == 0 || 
            bbox.x + bbox.width >= image_size.width ||
            bbox.y + bbox.height >= image_size.height);

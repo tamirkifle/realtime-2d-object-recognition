@@ -29,7 +29,7 @@
  }
  
  cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
-                                             cv::Point centroid, double angle) {
+                                             const cv::Point &centroid, double angle) {
    std::vector<cv::Point> region_points;
    
    for (int i = 0; i < labels.rows; i++) {
@@ -78,7 +78,7 @@
    return obb;
  }
  
- double computePercentFilled(int region_area, cv::Rect &bbox) {
+ double computePercentFilled(int region_area, const cv::Rect &bbox) {
    int bbox_area = bbox.width * bbox.height;
    if (bbox_area == 0) return 0.0;
    return static_cast<double>(region_area) / bbox_area;
@@ -133,8 +133,8 @@
    return region_area / hull_area;
  }
  
- int extractFeatures(cv::Mat &labels, int region_label, cv::Rect &bbox,
-                     cv::Point &centroid, int area, FeatureVector &features) {
+ int extractFeatures(cv::Mat &labels, int region_label, const cv::Rect &bbox,
+                     const cv::Point &centroid, int area, FeatureVector &features) {
    cv::Moments moments = computeCentralMoments(labels, region_label);
    
    double angle = computeOrientationAngle(moments);

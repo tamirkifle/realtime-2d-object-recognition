@@ -64,7 +64,7 @@
   * @param image_size Size of the image
   * @return true if region touches border
   */
- bool touchesBorder(cv::Rect &bbox, cv::Size image_size);
+ bool touchesBorder(const cv::Rect &bbox, cv::Size image_size);
  
  /**
   * Creates colored region map for visualization
