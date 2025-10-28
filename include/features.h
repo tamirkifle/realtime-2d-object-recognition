@@ -52,12 +52,12 @@
                                              const cv::Point &centroid, double angle);
  
  /**
-  * Computes percent filled (region area / bounding box area)
+  * Computes percent filled (region area / oriented bounding box area)
   * @param region_area Area of the region in pixels
-  * @param bbox Axis-aligned bounding box
+  * @param obb Oriented bounding box
   * @return Percent filled (0.0 to 1.0)
   */
- double computePercentFilled(int region_area, const cv::Rect &bbox);
+ double computePercentFilled(int region_area, const cv::RotatedRect &obb);
  
  /**
   * Computes aspect ratio (height / width) of oriented bounding box
@@ -97,7 +97,7 @@
   * Extracts complete feature vector for a region
   * @param labels Label map (CV_32S)
   * @param region_label Label of the region
-  * @param bbox Axis-aligned bounding box
+  * @param bbox Axis-aligned bounding box (unused, kept for API compatibility)
   * @param centroid Region centroid
   * @param area Region area
   * @param features Output feature vector

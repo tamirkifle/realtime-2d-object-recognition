@@ -55,6 +55,7 @@ cd bin
 - `[/]` - Decrease/increase morphological closing size (fill holes)
 - `{/}` - Decrease/increase morphological opening size (remove noise)
 - `</>` - Decrease/increase minimum region area threshold (as % of frame)
+- `u/U` - **Decrease/increase unknown object threshold** (default 1.5)
 
 ## Project Structure
 

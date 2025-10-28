@@ -50,10 +50,10 @@
    return obb;
  }
  
- double computePercentFilled(int region_area, const cv::Rect &bbox) {
-   int bbox_area = bbox.width * bbox.height;
-   if (bbox_area == 0) return 0.0;
-   return static_cast<double>(region_area) / bbox_area;
+ double computePercentFilled(int region_area, const cv::RotatedRect &obb) {
+   float obb_area = obb.size.width * obb.size.height;
+   if (obb_area == 0) return 0.0;
+   return static_cast<double>(region_area) / obb_area;
  }
  
  double computeAspectRatio(cv::RotatedRect &obb) {
@@ -112,7 +112,7 @@
    double angle = computeOrientationAngle(moments);
    cv::RotatedRect obb = computeOrientedBoundingBox(labels, region_label, centroid, angle);
    
-   features.percent_filled = computePercentFilled(area, bbox);
+   features.percent_filled = computePercentFilled(area, obb);
    features.aspect_ratio = computeAspectRatio(obb);
    
    double hu_moments[7];
