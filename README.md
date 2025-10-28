@@ -46,6 +46,7 @@ cd bin
 - `i` - Toggle region info overlay on annotated view
 - `p` - Print feature vectors to console
 - `n` - **Training mode**: Save labeled feature vector to database
+- `c` - **Toggle classification mode** (real-time object recognition)
 - `v` - View database contents
 - `s` - Save all 6 frames (original, thresholded, cleaned, regions, annotated, features) + feature vectors
 - `a` - Toggle saturation enhancement
@@ -54,7 +55,6 @@ cd bin
 - `[/]` - Decrease/increase morphological closing size (fill holes)
 - `{/}` - Decrease/increase morphological opening size (remove noise)
 - `</>` - Decrease/increase minimum region area threshold (as % of frame)
-- `c` - Classification mode (to be implemented)
 
 ## Project Structure
 

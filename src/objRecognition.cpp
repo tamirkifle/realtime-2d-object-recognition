@@ -17,6 +17,7 @@
  *   'i' - Toggle region info on annotated view
  *   'p' - Print feature vectors for all regions
  *   'n' - Training mode (save labeled features to database)
+ *   'c' - Toggle classification mode
  *   'v' - View database contents
  *   's' - Save current frame (all views)
  *   'a' - Toggle saturation enhancement
@@ -38,6 +39,7 @@
  #include "segmentation.h"
  #include "features.h"
  #include "database.h"
+ #include "recognition.h"
  
  #define DATABASE_FILE "../data/object_db.csv"
  
@@ -77,6 +79,7 @@
    bool show_annotated = true;
    bool show_features = true;
    bool show_region_info = true;
+   bool classification_mode = false;
    bool use_saturation = false;
    bool use_dynamic = true;
    int manual_threshold = 128;
@@ -85,6 +88,8 @@
    float min_area_percent = 0.5;
    
    std::map<int, std::pair<cv::Point, cv::Vec3b>> color_memory;
+   std::vector<LabeledFeature> database;
+   std::vector<double> std_devs;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -97,6 +102,7 @@
    std::cout << "  'i' - Toggle region info overlay on annotated view" << std::endl;
    std::cout << "  'p' - Print feature vectors" << std::endl;
    std::cout << "  'n' - Training mode (save labeled features)" << std::endl;
+   std::cout << "  'c' - Toggle classification mode" << std::endl;
    std::cout << "  'v' - View database contents" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
@@ -110,6 +116,11 @@
      createDatabase(DATABASE_FILE);
    } else {
      std::cout << "\nUsing existing database: " << DATABASE_FILE << std::endl;
+     int count = readDatabase(DATABASE_FILE, database);
+     if (count > 0) {
+       computeStandardDeviations(database, std_devs);
+       std::cout << "Loaded " << count << " training samples" << std::endl;
+     }
    }
  
    while (true) {
@@ -141,11 +152,6 @@
      cv::Mat region_map;
      createColoredRegionMap(labels, valid_labels, region_map, &region_stats, &color_memory);
  
-     cv::Mat annotated_frame = frame.clone();
-     if (show_region_info && !region_stats.empty()) {
-       drawRegionInfo(annotated_frame, region_stats, true, true, true);
-     }
- 
      cv::Mat features_frame = frame.clone();
      std::vector<FeatureVector> feature_vectors;
      
@@ -163,6 +169,42 @@
        
        cv::Point text_pos(rs.bbox.x, rs.bbox.y + rs.bbox.height + 15);
        drawFeatureText(features_frame, fv, text_pos);
+     }
+ 
+     cv::Mat annotated_frame = frame.clone();
+     if (show_region_info && !region_stats.empty()) {
+       drawRegionInfo(annotated_frame, region_stats, true, true, true);
+     }
+     
+     if (classification_mode && !region_stats.empty() && !database.empty()) {
+       for (size_t i = 0; i < region_stats.size() && i < feature_vectors.size(); i++) {
+         ClassificationResult result;
+         int status = classifyNearestNeighbor(feature_vectors[i], database, std_devs, result);
+         
+         if (status == 0) {
+           std::string label_text;
+           cv::Scalar color;
+           
+           if (isUnknownObject(result.distance, 3.0)) {
+             label_text = "UNKNOWN";
+             color = cv::Scalar(0, 0, 255);
+           } else {
+             label_text = result.label;
+             color = cv::Scalar(0, 255, 0);
+           }
+           
+           label_text += " (" + std::to_string(static_cast<int>(result.confidence * 100)) + "%)";
+           
+           cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
+           
+           cv::putText(annotated_frame, label_text, text_pos, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.8, 
+                       cv::Scalar(0, 0, 0), 3);
+           cv::putText(annotated_frame, label_text, text_pos, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.8, 
+                       color, 2);
+         }
+       }
      }
  
      static int frame_count = 0;
@@ -270,6 +312,20 @@
          printDatabase(database);
        } else if (count == 0) {
          std::cout << "Database is empty. Use 'n' to add training samples." << std::endl;
+       }
+     } else if (key == 'c') {
+       if (database.empty()) {
+         std::cout << "Cannot enable classification mode: database is empty!" << std::endl;
+         std::cout << "Use 'n' to train objects first." << std::endl;
+       } else {
+         classification_mode = !classification_mode;
+         if (classification_mode) {
+           readDatabase(DATABASE_FILE, database);
+           computeStandardDeviations(database, std_devs);
+           std::cout << "Classification mode: ON (using " << database.size() << " samples)" << std::endl;
+         } else {
+           std::cout << "Classification mode: OFF" << std::endl;
+         }
        }
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
