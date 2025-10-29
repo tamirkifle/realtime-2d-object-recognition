@@ -158,7 +158,7 @@
    
    drawControlItem(panel, "s", "Save frames", y); y += 18;
    drawControlItem(panel, "e", "Record eval", y); y += 18;
-   drawControlItem(panel, "x", "Matrix (GUI)", y); y += 18;
+   drawControlItem(panel, "x", "Compare matrix", y); y += 18;
    drawControlItem(panel, "v", "Manage database", y); y += 18;
    drawControlItem(panel, "p", "Print features", y); y += 22;
    

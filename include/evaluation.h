@@ -15,11 +15,18 @@
  #include <map>
  #include <opencv2/opencv.hpp>
  
+ enum ClassifierType {
+   CLASSIFIER_BASELINE = 0,
+   CLASSIFIER_EIGENSPACE = 1,
+   CLASSIFIER_UNKNOWN = 2
+ };
+ 
  struct EvaluationResult {
    std::string true_label;
    std::string predicted_label;
    double distance;
    double confidence;
+   ClassifierType classifier;
  };
  
  /**
@@ -29,43 +36,60 @@
   * @param predicted_label System's predicted label
   * @param distance Scaled Euclidean distance
   * @param confidence Classification confidence
+  * @param classifier Which classifier was used
   * @return 0 on success
   */
  int recordEvaluation(std::vector<EvaluationResult> &results,
                       const std::string &true_label,
                       const std::string &predicted_label,
-                      double distance, double confidence);
+                      double distance, double confidence,
+                      ClassifierType classifier = CLASSIFIER_BASELINE);
  
  /**
   * Builds confusion matrix from evaluation results
   * @param results Vector of evaluation results
   * @param labels List of object labels in desired order
   * @param confusion_matrix Output 2D matrix (labels.size() × labels.size())
+  * @param classifier Filter results by classifier type (optional)
   * @return 0 on success
   */
  int buildConfusionMatrix(const std::vector<EvaluationResult> &results,
                           const std::vector<std::string> &labels,
-                          std::vector<std::vector<int>> &confusion_matrix);
+                          std::vector<std::vector<int>> &confusion_matrix,
+                          ClassifierType classifier = CLASSIFIER_BASELINE);
  
  /**
   * Prints confusion matrix to console
   * @param confusion_matrix 2D confusion matrix
   * @param labels List of object labels
+  * @param classifier_name Name of classifier for display
   * @return 0 on success
   */
  int printConfusionMatrix(const std::vector<std::vector<int>> &confusion_matrix,
-                          const std::vector<std::string> &labels);
+                          const std::vector<std::string> &labels,
+                          const std::string &classifier_name = "");
  
  /**
-  * Displays confusion matrix in GUI window with color coding
+  * Displays single confusion matrix in GUI
   * @param confusion_matrix 2D confusion matrix
+  * @param labels List of object labels
+  * @param classifier_name Name of classifier
+  * @return OpenCV Mat with rendered confusion matrix
+  */
+ cv::Mat renderConfusionMatrix(const std::vector<std::vector<int>> &confusion_matrix,
+                                const std::vector<std::string> &labels,
+                                const std::string &classifier_name);
+ 
+ /**
+  * Displays side-by-side confusion matrices for all classifiers with results
+  * @param results Vector of evaluation results
   * @param labels List of object labels
   * @param window_title Title for the GUI window
   * @return 0 on success
   */
- int displayConfusionMatrixGUI(const std::vector<std::vector<int>> &confusion_matrix,
-                                const std::vector<std::string> &labels,
-                                const std::string &window_title = "Confusion Matrix");
+ int displayConfusionMatrixComparison(const std::vector<EvaluationResult> &results,
+                                      const std::vector<std::string> &labels,
+                                      const std::string &window_title = "Confusion Matrix Comparison");
  
  /**
   * Computes accuracy from confusion matrix
@@ -103,5 +127,19 @@
   * @return True label entered by user
   */
  std::string promptForTrueLabel();
+ 
+ /**
+  * Gets string representation of classifier type
+  * @param classifier Classifier type enum
+  * @return String name
+  */
+ std::string classifierTypeToString(ClassifierType classifier);
+ 
+ /**
+  * Parses string to classifier type
+  * @param str String representation
+  * @return Classifier type enum
+  */
+ ClassifierType stringToClassifierType(const std::string &str);
  
  #endif

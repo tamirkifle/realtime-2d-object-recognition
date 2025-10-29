@@ -125,7 +125,7 @@
    std::cout << "  'c' - Toggle classification mode" << std::endl;
    std::cout << "  'e' - Evaluation mode (record classification result)" << std::endl;
    std::cout << "  'v' - Open database management GUI" << std::endl;
-   std::cout << "  'x' - Generate and show confusion matrix (GUI with screenshot)" << std::endl;
+   std::cout << "  'x' - Compare confusion matrices (side-by-side GUI)" << std::endl;
    std::cout << "  'b' - Build eigenspace from training images" << std::endl;
    std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
    std::cout << "  'E' - Toggle eigenspace classification mode" << std::endl;
@@ -271,6 +271,13 @@
          std::string predicted_label;
          double distance;
          classifyEigenspace(projection, embedding_database, predicted_label, distance);
+         
+         if (i == 0) {
+           last_result.label = predicted_label;
+           last_result.distance = distance;
+           last_result.confidence = computeConfidence(distance / 100.0);
+           has_last_result = true;
+         }
          
          cv::Scalar color(0, 165, 255);
          cv::rectangle(eigenspace_frame, region_stats[i].bbox, color, 2);
@@ -465,16 +472,29 @@
      } else if (key == 'e') {
        if (!has_last_result) {
          std::cout << "No classification result available!" << std::endl;
-         std::cout << "Enable classification mode ('c') and ensure an object is visible." << std::endl;
+         std::cout << "Enable classification mode ('c' or 'E') and ensure an object is visible." << std::endl;
        } else {
          std::string true_label = promptForTrueLabelGUI();
          if (!true_label.empty()) {
            std::string predicted = isUnknownObject(last_result.distance, unknown_threshold) 
                                    ? "UNKNOWN" : last_result.label;
+           
+           ClassifierType classifier_type;
+           if (eigenspace_classification_mode) {
+             classifier_type = CLASSIFIER_EIGENSPACE;
+           } else if (classification_mode) {
+             classifier_type = CLASSIFIER_BASELINE;
+           } else {
+             classifier_type = CLASSIFIER_UNKNOWN;
+           }
+           
            recordEvaluation(evaluation_results, true_label, predicted,
-                           last_result.distance, last_result.confidence);
-           std::cout << "Recorded: True='" << true_label << "', Predicted='" 
-                     << predicted << "', Distance=" << last_result.distance << std::endl;
+                           last_result.distance, last_result.confidence, classifier_type);
+           
+           std::string classifier_name = classifierTypeToString(classifier_type);
+           std::cout << "Recorded [" << classifier_name << "]: True='" << true_label 
+                     << "', Predicted='" << predicted 
+                     << "', Distance=" << last_result.distance << std::endl;
            std::cout << "Total evaluations: " << evaluation_results.size() << std::endl;
            saveEvaluationResults(evaluation_results, EVALUATION_FILE);
          }
@@ -490,12 +510,26 @@
        
        if (!evaluation_results.empty()) {
          std::vector<std::string> labels = {"pen", "knife", "comb", "notebook", "keys"};
-         std::vector<std::vector<int>> confusion_matrix;
-         buildConfusionMatrix(evaluation_results, labels, confusion_matrix);
-         printConfusionMatrix(confusion_matrix, labels);
          
-         std::cout << "\nOpening confusion matrix GUI..." << std::endl;
-         displayConfusionMatrixGUI(confusion_matrix, labels, "Confusion Matrix");
+         std::map<ClassifierType, int> classifier_counts;
+         for (const auto &result : evaluation_results) {
+           classifier_counts[result.classifier]++;
+         }
+         
+         if (classifier_counts[CLASSIFIER_BASELINE] > 0) {
+           std::vector<std::vector<int>> baseline_matrix;
+           buildConfusionMatrix(evaluation_results, labels, baseline_matrix, CLASSIFIER_BASELINE);
+           printConfusionMatrix(baseline_matrix, labels, "BASELINE");
+         }
+         
+         if (classifier_counts[CLASSIFIER_EIGENSPACE] > 0) {
+           std::vector<std::vector<int>> eigenspace_matrix;
+           buildConfusionMatrix(evaluation_results, labels, eigenspace_matrix, CLASSIFIER_EIGENSPACE);
+           printConfusionMatrix(eigenspace_matrix, labels, "EIGENSPACE");
+         }
+         
+         std::cout << "\nOpening confusion matrix comparison GUI..." << std::endl;
+         displayConfusionMatrixComparison(evaluation_results, labels, "Confusion Matrix Comparison");
          std::cout << "Confusion matrix GUI closed." << std::endl;
        }
      } else if (key == 'b') {
