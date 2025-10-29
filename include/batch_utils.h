@@ -1,0 +1,67 @@
+/**
+ * Author: Tamir Yirga
+ * Date: October 2025
+ * CS 5330 Computer Vision - Project 3
+ *
+ * Purpose: Utility functions for batch processing.
+ * Provides common operations for loading images and extracting features.
+ */
+
+ #ifndef BATCH_UTILS_H
+ #define BATCH_UTILS_H
+ 
+ #include <string>
+ #include <vector>
+ #include <opencv2/opencv.hpp>
+ #include "features.h"
+ 
+ struct BatchImage {
+   std::string filepath;
+   std::string filename;
+   std::string label;
+   cv::Mat image;
+ };
+ 
+ /**
+  * Extracts label from filename (removes digits and extension)
+  * Example: "key01.png" -> "key", "scissors002.jpg" -> "scissors"
+  * @param filename Input filename
+  * @return Extracted label
+  */
+ std::string extractLabelFromFilename(const std::string &filename);
+ 
+ /**
+  * Rotates image by 90° increments
+  * @param src Input image
+  * @param dst Output rotated image
+  * @param num_rotations Number of 90° rotations (0, 1, 2, or 3)
+  * @return 0 on success
+  */
+ int rotateImage90Increments(const cv::Mat &src, cv::Mat &dst, int num_rotations);
+ 
+ /**
+  * Loads all images from a directory
+  * @param directory_path Path to directory
+  * @param images Output vector of BatchImage structures
+  * @return Number of images loaded
+  */
+ int loadImagesFromDirectory(const std::string &directory_path,
+                             std::vector<BatchImage> &images);
+ 
+ /**
+  * Processes single image to extract features
+  * @param image Input image
+  * @param features Output feature vector
+  * @param use_saturation Whether to use saturation enhancement
+  * @param morph_close_size Closing kernel size
+  * @param morph_open_size Opening kernel size
+  * @param min_area_percent Minimum region area threshold
+  * @return 0 on success, -1 if no valid region found
+  */
+ int processImageForFeatures(cv::Mat &image, FeatureVector &features,
+                             bool use_saturation,
+                             int morph_close_size,
+                             int morph_open_size,
+                             float min_area_percent);
+ 
+ #endif
