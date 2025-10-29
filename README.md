@@ -13,6 +13,21 @@ Real-time object recognition system built with C++14 and OpenCV 4.9.0. The syste
 - Feature extraction (moments, bounding boxes, shape descriptors)
 - Nearest-neighbor classification using trained object database
 
+## Display Windows
+
+The system can show up to 8 simultaneous windows:
+
+1. **Original** - Clean camera feed (always visible)
+2. **Thresholded** - Binary threshold result (toggle: 't')
+3. **Cleaned** - Morphologically filtered (toggle: 'm')
+4. **Regions** - Colored region map (toggle: 'r')
+5. **Annotated** - Region info overlay (toggle: 'o')
+6. **Features** - Orientation axis + oriented bbox (toggle: 'f')
+7. **Baseline Classification** - Hand-crafted features, green labels (toggle: 'c')
+8. **Eigenspace Classification** - PCA embeddings, orange labels (toggle: 'E')
+
+Windows 7 and 8 enable side-by-side comparison of both classification methods.
+
 ## Target Objects
 
 1. Gold metal keys
@@ -89,7 +104,7 @@ cd bin
 - `b` - **Build eigenspace** from training images using PCA
 - `T` - **Training mode for eigenspace**: Save eigenspace embeddings to database
 - `E` - **Toggle eigenspace classification mode** (PCA-based one-shot)
-- `s` - Save all 6 frames (original, thresholded, cleaned, regions, annotated, features) + feature vectors
+- `s` - Save all frames (6 base + classification windows if enabled)
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
 - `+/-` - Increase/decrease manual threshold value

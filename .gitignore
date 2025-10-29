@@ -34,6 +34,8 @@ cleaned_*.jpg
 regions_*.jpg
 annotated_*.jpg
 features_*.jpg
+baseline_*.jpg
+eigenspace_*.jpg
 frame_*.jpg
 
 # Keep training images for eigenspace (these should be versioned)

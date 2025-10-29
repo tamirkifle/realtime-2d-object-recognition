@@ -91,6 +91,7 @@
    bool show_features = true;
    bool show_region_info = true;
    bool classification_mode = false;
+   bool eigenspace_classification_mode = false;
    bool use_saturation = false;
    bool use_dynamic = true;
    int manual_threshold = 128;
@@ -109,7 +110,6 @@
    EigenspaceData eigenspace;
    std::vector<EmbeddingFeature> embedding_database;
    bool eigenspace_built = false;
-   bool eigenspace_classification_mode = false;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -202,6 +202,7 @@
        drawRegionInfo(annotated_frame, region_stats, true, true, true);
      }
      
+     cv::Mat baseline_frame = frame.clone();
      if (classification_mode && !region_stats.empty() && !database.empty()) {
        for (size_t i = 0; i < region_stats.size() && i < feature_vectors.size(); i++) {
          ClassificationResult result;
@@ -225,22 +226,23 @@
            }
            
            std::ostringstream oss;
-           oss << "Base: " << label_text << " (d=" << std::fixed << std::setprecision(2) 
+           oss << label_text << " (d=" << std::fixed << std::setprecision(2) 
                << result.distance << ")";
            label_text = oss.str();
            
-           cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 30);
+           cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
            
-           cv::putText(annotated_frame, label_text, text_pos, 
-                       cv::FONT_HERSHEY_SIMPLEX, 0.6, 
+           cv::putText(baseline_frame, label_text, text_pos, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.7, 
                        cv::Scalar(0, 0, 0), 3);
-           cv::putText(annotated_frame, label_text, text_pos, 
-                       cv::FONT_HERSHEY_SIMPLEX, 0.6, 
+           cv::putText(baseline_frame, label_text, text_pos, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.7, 
                        color, 2);
          }
        }
      }
      
+     cv::Mat eigenspace_frame = frame.clone();
      if (eigenspace_classification_mode && eigenspace_built && !region_stats.empty() && 
          !embedding_database.empty()) {
        for (size_t i = 0; i < region_stats.size(); i++) {
@@ -267,18 +269,18 @@
          classifyEigenspace(projection, embedding_database, predicted_label, distance);
          
          std::ostringstream oss;
-         oss << "Eigen: " << predicted_label << " (d=" << std::fixed << std::setprecision(0) 
+         oss << predicted_label << " (d=" << std::fixed << std::setprecision(0) 
              << distance << ")";
          std::string label_text = oss.str();
          
          cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
-         cv::Scalar color(255, 128, 0);
+         cv::Scalar color(0, 165, 255);
          
-         cv::putText(annotated_frame, label_text, text_pos, 
-                     cv::FONT_HERSHEY_SIMPLEX, 0.6, 
+         cv::putText(eigenspace_frame, label_text, text_pos, 
+                     cv::FONT_HERSHEY_SIMPLEX, 0.7, 
                      cv::Scalar(0, 0, 0), 3);
-         cv::putText(annotated_frame, label_text, text_pos, 
-                     cv::FONT_HERSHEY_SIMPLEX, 0.6, 
+         cv::putText(eigenspace_frame, label_text, text_pos, 
+                     cv::FONT_HERSHEY_SIMPLEX, 0.7, 
                      color, 2);
        }
      }
@@ -305,6 +307,12 @@
      }
      if (show_features) {
        cv::imshow("Features", features_frame);
+     }
+     if (classification_mode) {
+       cv::imshow("Baseline Classification", baseline_frame);
+     }
+     if (eigenspace_classification_mode) {
+       cv::imshow("Eigenspace Classification", eigenspace_frame);
      }
  
      char key = cv::waitKey(10);
@@ -431,12 +439,14 @@
            classification_mode = false;
          } else {
            computeStandardDeviations(database, std_devs);
-           std::cout << "Classification mode: ON" << std::endl;
+           cv::namedWindow("Baseline Classification", cv::WINDOW_AUTOSIZE);
+           std::cout << "Baseline classification mode: ON" << std::endl;
            std::cout << "Loaded " << count << " training samples from database" << std::endl;
            std::cout << "Unknown threshold: " << unknown_threshold << std::endl;
          }
        } else {
-         std::cout << "Classification mode: OFF" << std::endl;
+         cv::destroyWindow("Baseline Classification");
+         std::cout << "Baseline classification mode: OFF" << std::endl;
        }
      } else if (key == 'e') {
        if (!has_last_result) {
@@ -542,23 +552,29 @@
        if (!eigenspace_built) {
          std::cout << "Cannot enable eigenspace classification: eigenspace not built!" << std::endl;
          std::cout << "Press 'b' to build eigenspace first." << std::endl;
-       } else if (embedding_database.empty()) {
-         loadEmbeddingDatabase(embedding_database, EMBEDDING_DB_FILE);
-         if (embedding_database.empty()) {
-           std::cout << "Cannot enable eigenspace classification: no embeddings!" << std::endl;
-           std::cout << "Use 'T' to train eigenspace embeddings first." << std::endl;
-         } else {
-           eigenspace_classification_mode = !eigenspace_classification_mode;
-           std::cout << "Eigenspace classification: " << (eigenspace_classification_mode ? "ON" : "OFF") << std::endl;
-           if (eigenspace_classification_mode) {
-             std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
-           }
-         }
        } else {
          eigenspace_classification_mode = !eigenspace_classification_mode;
-         std::cout << "Eigenspace classification: " << (eigenspace_classification_mode ? "ON" : "OFF") << std::endl;
+         
          if (eigenspace_classification_mode) {
-           std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
+           if (embedding_database.empty()) {
+             loadEmbeddingDatabase(embedding_database, EMBEDDING_DB_FILE);
+             if (embedding_database.empty()) {
+               std::cout << "Cannot enable eigenspace classification: no embeddings!" << std::endl;
+               std::cout << "Use 'T' to train eigenspace embeddings first." << std::endl;
+               eigenspace_classification_mode = false;
+             } else {
+               cv::namedWindow("Eigenspace Classification", cv::WINDOW_AUTOSIZE);
+               std::cout << "Eigenspace classification: ON" << std::endl;
+               std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
+             }
+           } else {
+             cv::namedWindow("Eigenspace Classification", cv::WINDOW_AUTOSIZE);
+             std::cout << "Eigenspace classification: ON" << std::endl;
+             std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
+           }
+         } else {
+           cv::destroyWindow("Eigenspace Classification");
+           std::cout << "Eigenspace classification: OFF" << std::endl;
          }
        }
      } else if (key == 's') {
@@ -569,25 +585,37 @@
        std::string regions_filename = "regions_" + timestamp + ".jpg";
        std::string annotated_filename = "annotated_" + timestamp + ".jpg";
        std::string features_filename = "features_" + timestamp + ".jpg";
+       
        cv::imwrite(original_filename, frame);
        cv::imwrite(thresh_filename, thresholded);
        cv::imwrite(cleaned_filename, cleaned);
        cv::imwrite(regions_filename, region_map);
        cv::imwrite(annotated_filename, annotated_frame);
        cv::imwrite(features_filename, features_frame);
-       std::cout << "Saved 6 frames with timestamp: " << timestamp << std::endl;
-       std::cout << "  - " << original_filename << std::endl;
-       std::cout << "  - " << thresh_filename << std::endl;
-       std::cout << "  - " << cleaned_filename << std::endl;
-       std::cout << "  - " << regions_filename << std::endl;
-       std::cout << "  - " << annotated_filename << std::endl;
-       std::cout << "  - " << features_filename << std::endl;
+       
+       std::cout << "Saved 6 base frames with timestamp: " << timestamp << std::endl;
+       
+       if (classification_mode) {
+         std::string baseline_filename = "baseline_" + timestamp + ".jpg";
+         cv::imwrite(baseline_filename, baseline_frame);
+         std::cout << "  - " << baseline_filename << " (baseline classification)" << std::endl;
+       }
+       
+       if (eigenspace_classification_mode) {
+         std::string eigenspace_filename = "eigenspace_" + timestamp + ".jpg";
+         cv::imwrite(eigenspace_filename, eigenspace_frame);
+         std::cout << "  - " << eigenspace_filename << " (eigenspace classification)" << std::endl;
+       }
+       
        std::cout << "  Found " << valid_labels.size() << " regions (min area: " 
                  << min_region_area << " pixels = " << min_area_percent << "%)" << std::endl;
-       std::cout << "\nFeature vectors saved:" << std::endl;
-       for (size_t i = 0; i < feature_vectors.size(); i++) {
-         std::string label = "Region " + std::to_string(i + 1);
-         printFeatureVector(feature_vectors[i], label);
+       
+       if (!feature_vectors.empty()) {
+         std::cout << "\nFeature vectors saved:" << std::endl;
+         for (size_t i = 0; i < feature_vectors.size(); i++) {
+           std::string label = "Region " + std::to_string(i + 1);
+           printFeatureVector(feature_vectors[i], label);
+         }
        }
      } else if (key == 'a') {
        use_saturation = !use_saturation;
