@@ -94,6 +94,8 @@
    
    cv::VideoCapture *capdev;
    int camera_id = 3;
+   bool use_camera = true;
+   cv::Mat static_frame;
  
    capdev = new cv::VideoCapture(camera_id);
    if (!capdev->isOpened()) {
@@ -125,6 +127,7 @@
    int morph_open_size = 3;
    float min_area_percent = 0.5;
    float unknown_threshold = 1.5;
+   bool show_embedding_debug = false;
    
    std::map<int, std::pair<cv::Point, cv::Vec3b>> color_memory;
    std::vector<LabeledFeature> database;
@@ -157,6 +160,8 @@
    std::cout << "  'b' - Build eigenspace from training images" << std::endl;
    std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
    std::cout << "  'E' - Toggle eigenspace classification mode" << std::endl;
+   std::cout << "  'l' - Load static image from file" << std::endl;
+   std::cout << "  'w' - Toggle embedding debug window" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
@@ -179,10 +184,14 @@
    }
  
    while (true) {
-     *capdev >> frame;
-     if (frame.empty()) {
-       std::cerr << "Empty frame" << std::endl;
-       break;
+     if (use_camera) {
+       *capdev >> frame;
+       if (frame.empty()) {
+         std::cerr << "Empty frame" << std::endl;
+         break;
+       }
+     } else {
+       frame = static_frame.clone();
      }
  
      cv::Mat thresholded;
@@ -209,6 +218,7 @@
  
      cv::Mat features_frame = frame.clone();
      std::vector<FeatureVector> feature_vectors;
+     std::vector<cv::Mat> prepared_embeddings;
      
      for (const auto &rs : region_stats) {
        cv::Moments moments = computeCentralMoments(labels, rs.label);
@@ -222,8 +232,86 @@
        extractFeatures(labels, rs.label, rs.bbox, rs.centroid, rs.area, fv);
        feature_vectors.push_back(fv);
        
+       float minE1, maxE1, minE2, maxE2;
+       computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
+       
+       cv::Mat embimage;
+       prepEmbeddingImage(frame, embimage, rs.centroid.x, rs.centroid.y, angle,
+                         minE1, maxE1, minE2, maxE2, 0);
+       
+       cv::Mat image_vector;
+       prepareForEigenspace(embimage, image_vector);
+       
+       cv::Mat final_64x64 = image_vector.reshape(1, 64);
+       final_64x64.convertTo(final_64x64, CV_8U);
+       
+       prepared_embeddings.push_back(final_64x64);
+       
        cv::Point text_pos(rs.bbox.x, rs.bbox.y + rs.bbox.height + 15);
        drawFeatureText(features_frame, fv, text_pos);
+     }
+     
+     if (show_embedding_debug && !prepared_embeddings.empty()) {
+       int scale = 4;
+       cv::Mat debug_display;
+       
+       if (prepared_embeddings.size() == 1) {
+         cv::Mat scaled;
+         cv::resize(prepared_embeddings[0], scaled, 
+                   cv::Size(64 * scale, 64 * scale), 0, 0, cv::INTER_NEAREST);
+         
+         int display_width = 64 * scale + 40;
+         int display_height = 64 * scale + 80;
+         debug_display = cv::Mat(display_height, display_width, CV_8UC3, cv::Scalar(30, 30, 30));
+         
+         cv::putText(debug_display, "Prepared Embedding (64x64)", 
+                    cv::Point(20, 25),
+                    cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(100, 200, 255), 2);
+         
+         cv::Mat colored;
+         cv::cvtColor(scaled, colored, cv::COLOR_GRAY2BGR);
+         colored.copyTo(debug_display(cv::Rect(20, 40, 64 * scale, 64 * scale)));
+         
+         cv::rectangle(debug_display, cv::Point(20, 40), 
+                      cv::Point(20 + 64 * scale, 40 + 64 * scale),
+                      cv::Scalar(100, 200, 255), 2);
+         
+       } else {
+         int imgs_per_row = 3;
+         int num_rows = (prepared_embeddings.size() + imgs_per_row - 1) / imgs_per_row;
+         int cell_size = 64 * scale;
+         int spacing = 10;
+         
+         int display_width = imgs_per_row * (cell_size + spacing) + spacing;
+         int display_height = num_rows * (cell_size + spacing) + spacing + 40;
+         
+         debug_display = cv::Mat(display_height, display_width, CV_8UC3, cv::Scalar(30, 30, 30));
+         
+         cv::putText(debug_display, "Prepared Embeddings (64x64 each)", 
+                    cv::Point(20, 25),
+                    cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(100, 200, 255), 2);
+         
+         for (size_t i = 0; i < prepared_embeddings.size(); i++) {
+           int row = i / imgs_per_row;
+           int col = i % imgs_per_row;
+           int x = spacing + col * (cell_size + spacing);
+           int y = spacing + 40 + row * (cell_size + spacing);
+           
+           cv::Mat scaled;
+           cv::resize(prepared_embeddings[i], scaled, 
+                     cv::Size(cell_size, cell_size), 0, 0, cv::INTER_NEAREST);
+           
+           cv::Mat colored;
+           cv::cvtColor(scaled, colored, cv::COLOR_GRAY2BGR);
+           colored.copyTo(debug_display(cv::Rect(x, y, cell_size, cell_size)));
+           
+           cv::rectangle(debug_display, cv::Point(x, y), 
+                        cv::Point(x + cell_size, y + cell_size),
+                        cv::Scalar(100, 200, 255), 2);
+         }
+       }
+       
+       cv::imshow("Prepared Embeddings (Debug)", debug_display);
      }
  
      cv::Mat annotated_frame = frame.clone();
@@ -280,10 +368,11 @@
        for (size_t i = 0; i < region_stats.size(); i++) {
          cv::Moments moments = computeCentralMoments(labels, region_stats[i].label);
          double angle = computeOrientationAngle(moments);
+         cv::RotatedRect obb = computeOrientedBoundingBox(labels, region_stats[i].label,
+                                                           region_stats[i].centroid, angle);
          
          float minE1, maxE1, minE2, maxE2;
-         computeProjectionExtents(labels, region_stats[i].label, region_stats[i].centroid,
-                                 angle, minE1, maxE1, minE2, maxE2);
+         computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
          
          cv::Mat embimage;
          prepEmbeddingImage(frame, embimage, region_stats[i].centroid.x, 
@@ -425,11 +514,22 @@
            cv::Mat embimage;
            prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
                              region_stats[0].centroid.y, angle,
-                             minE1, maxE1, minE2, maxE2, 0);
+                             minE1, maxE1, minE2, maxE2, show_embedding_debug ? 1 : 0);
            
            std::string train_image_file = "../data/train_" + label + "_" + getTimestamp() + ".jpg";
            cv::imwrite(train_image_file, embimage);
            std::cout << "Saved training image: " << train_image_file << std::endl;
+           
+           if (show_embedding_debug) {
+             cv::Mat image_vector;
+             prepareForEigenspace(embimage, image_vector);
+             cv::Mat final_64x64 = image_vector.reshape(1, 64);
+             final_64x64.convertTo(final_64x64, CV_8U);
+             
+             std::string debug_file = "../data/debug_64x64_" + label + "_" + getTimestamp() + ".jpg";
+             cv::imwrite(debug_file, final_64x64);
+             std::cout << "Saved 64x64 debug: " << debug_file << std::endl;
+           }
            
            readDatabase(DATABASE_FILE, database);
            if (classification_mode && !database.empty()) {
@@ -608,10 +708,11 @@
          if (!label.empty() && !region_stats.empty()) {
            cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
            double angle = computeOrientationAngle(moments);
+           cv::RotatedRect obb = computeOrientedBoundingBox(labels, region_stats[0].label,
+                                                             region_stats[0].centroid, angle);
            
            float minE1, maxE1, minE2, maxE2;
-           computeProjectionExtents(labels, region_stats[0].label, region_stats[0].centroid,
-                                   angle, minE1, maxE1, minE2, maxE2);
+           computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
            
            cv::Mat embimage;
            prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
@@ -762,6 +863,74 @@
      } else if (key == 'U') {
        unknown_threshold = std::min(5.0f, unknown_threshold + 0.1f);
        std::cout << "Unknown object threshold: " << unknown_threshold << std::endl;
+     } else if (key == 'l') {
+       std::string image_path = "";
+       cv::Mat input_dialog(150, 500, CV_8UC3, cv::Scalar(50, 50, 50));
+       
+       cv::namedWindow("Load Image", cv::WINDOW_AUTOSIZE);
+       
+       bool entering_path = true;
+       while (entering_path) {
+         input_dialog.setTo(cv::Scalar(50, 50, 50));
+         
+         cv::putText(input_dialog, "LOAD IMAGE", cv::Point(170, 35),
+                     cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(100, 200, 255), 2);
+         
+         cv::putText(input_dialog, "Enter image path:", cv::Point(20, 65),
+                     cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
+         
+         cv::rectangle(input_dialog, cv::Point(20, 75), cv::Point(480, 105),
+                       cv::Scalar(70, 70, 70), -1);
+         cv::rectangle(input_dialog, cv::Point(20, 75), cv::Point(480, 105),
+                       cv::Scalar(150, 150, 150), 2);
+         
+         cv::putText(input_dialog, image_path, cv::Point(25, 93),
+                     cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(255, 255, 255), 1);
+         
+         cv::putText(input_dialog, "ENTER - Load    ESC - Cancel", cv::Point(120, 130),
+                     cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(180, 180, 180), 1);
+         
+         cv::imshow("Load Image", input_dialog);
+         
+         int input_key = cv::waitKey(0);
+         
+         if (input_key == 27) {
+           entering_path = false;
+         } else if (input_key == 13 || input_key == 10) {
+           if (!image_path.empty()) {
+             cv::Mat loaded = cv::imread(image_path);
+             if (!loaded.empty()) {
+               static_frame = loaded;
+               use_camera = false;
+               std::cout << "Loaded image: " << image_path << std::endl;
+               std::cout << "Image size: " << loaded.cols << "x" << loaded.rows << std::endl;
+               std::cout << "Press 'l' again to return to camera mode" << std::endl;
+             } else {
+               showErrorDialog("Load Error", "Could not load image!", image_path);
+             }
+           } else {
+             use_camera = true;
+             std::cout << "Returning to camera mode" << std::endl;
+           }
+           entering_path = false;
+         } else if (input_key == 8 || input_key == 127) {
+           if (!image_path.empty()) {
+             image_path.pop_back();
+           }
+         } else if (input_key >= 32 && input_key <= 126) {
+           if (image_path.length() < 200) {
+             image_path += (char)input_key;
+           }
+         }
+       }
+       
+       cv::destroyWindow("Load Image");
+     } else if (key == 'w') {
+       show_embedding_debug = !show_embedding_debug;
+       std::cout << "Embedding debug window: " << (show_embedding_debug ? "ON" : "OFF") << std::endl;
+       if (!show_embedding_debug) {
+         cv::destroyWindow("Prepared Embeddings (Debug)");
+       }
      }
    }
  

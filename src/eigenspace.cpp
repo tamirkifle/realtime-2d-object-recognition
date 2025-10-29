@@ -11,6 +11,21 @@
  #include <fstream>
  #include <cmath>
  
+ int computeExtentsFromOBB(const cv::RotatedRect &obb,
+                           float &minE1, float &maxE1,
+                           float &minE2, float &maxE2,
+                           float padding) {
+   float half_width = obb.size.width / 2.0f + padding;
+   float half_height = obb.size.height / 2.0f + padding;
+   
+   minE1 = -half_width;
+   maxE1 = half_width;
+   minE2 = -half_height;
+   maxE2 = half_height;
+   
+   return 0;
+ }
+ 
  int computeProjectionExtents(cv::Mat &labels, int region_label,
                                cv::Point centroid, double angle,
                                float &minE1, float &maxE1,
@@ -41,23 +56,38 @@
      }
    }
    
+   float padding = 10.0f;
+   minE1 -= padding;
+   maxE1 += padding;
+   minE2 -= padding;
+   maxE2 += padding;
+   
    return 0;
  }
  
  int prepareForEigenspace(cv::Mat &src, cv::Mat &dst) {
-   cv::Mat resized;
-   cv::resize(src, resized, cv::Size(EIGENSPACE_SIZE, EIGENSPACE_SIZE));
-   
    cv::Mat gray;
-   if (resized.channels() == 3) {
-     cv::cvtColor(resized, gray, cv::COLOR_BGR2GRAY);
+   if (src.channels() == 3) {
+     cv::cvtColor(src, gray, cv::COLOR_BGR2GRAY);
    } else {
-     gray = resized;
+     gray = src.clone();
    }
    
-   gray.convertTo(gray, CV_32F);
+   double aspect_ratio = gray.cols / (double)gray.rows;
+   int new_width = (aspect_ratio > 1.0) ? EIGENSPACE_SIZE : (int)(EIGENSPACE_SIZE * aspect_ratio);
+   int new_height = (aspect_ratio > 1.0) ? (int)(EIGENSPACE_SIZE / aspect_ratio) : EIGENSPACE_SIZE;
    
-   dst = gray.reshape(1, 1);
+   cv::Mat resized;
+   cv::resize(gray, resized, cv::Size(new_width, new_height));
+   
+   cv::Mat padded(EIGENSPACE_SIZE, EIGENSPACE_SIZE, resized.type(), cv::Scalar(255));
+   int offset_x = (EIGENSPACE_SIZE - new_width) / 2;
+   int offset_y = (EIGENSPACE_SIZE - new_height) / 2;
+   resized.copyTo(padded(cv::Rect(offset_x, offset_y, new_width, new_height)));
+   
+   padded.convertTo(padded, CV_32F);
+   
+   dst = padded.reshape(1, 1);
    
    return 0;
  }

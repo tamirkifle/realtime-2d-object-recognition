@@ -19,6 +19,7 @@
  #include <dirent.h>
  #include <algorithm>
  #include <set>
+ #include <iomanip>
  
  std::string extractLabelFromFilename(const std::string &filename) {
    std::string name = filename;
@@ -131,59 +132,6 @@
    return 0;
  }
  
- int savePreparedEmbeddingImage(cv::Mat &image, const std::string &label,
-                                const std::string &output_path,
-                                bool use_saturation,
-                                int morph_close_size,
-                                int morph_open_size,
-                                float min_area_percent) {
-   cv::Mat thresholded;
-   thresholdPipeline(image, thresholded, use_saturation, -1);
-   
-   cv::Mat cleaned;
-   morphCleanup(thresholded, cleaned, morph_close_size, morph_open_size);
-   
-   cv::Mat labels, stats, centroids;
-   connectedComponents(cleaned, labels, stats, centroids);
-   
-   int total_pixels = image.rows * image.cols;
-   int min_region_area = static_cast<int>(total_pixels * min_area_percent / 100.0);
-   
-   std::vector<int> valid_labels;
-   filterRegionsByArea(labels, stats, min_region_area, valid_labels);
-   
-   if (valid_labels.empty()) {
-     return -1;
-   }
-   
-   std::vector<RegionStats> region_stats;
-   extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
-   
-   std::sort(region_stats.begin(), region_stats.end(),
-             [](const RegionStats &a, const RegionStats &b) {
-               return a.area > b.area;
-             });
-   
-   RegionStats largest = region_stats[0];
-   
-   cv::Moments moments = computeCentralMoments(labels, largest.label);
-   double angle = computeOrientationAngle(moments);
-   
-   float minE1, maxE1, minE2, maxE2;
-   computeProjectionExtents(labels, largest.label, largest.centroid,
-                           angle, minE1, maxE1, minE2, maxE2);
-   
-   cv::Mat embimage;
-   prepEmbeddingImage(image, embimage, largest.centroid.x,
-                     largest.centroid.y, angle,
-                     minE1, maxE1, minE2, maxE2, 0);
-   
-   std::string output_file = output_path + "/train_" + label + ".jpg";
-   cv::imwrite(output_file, embimage);
-   
-   return 0;
- }
- 
  int processTrainingFolder(const std::string &train_folder_path,
                           const std::string &output_folder_path,
                           BatchProcessingResult &result) {
@@ -207,6 +155,7 @@
    createDatabase(database_path);
    
    std::set<std::string> labels_set;
+   std::map<std::string, int> label_counts;
    
    for (auto &bi : train_images) {
      std::cout << "Processing: " << bi.filename << " (label: " << bi.label << ")" << std::endl;
@@ -221,7 +170,72 @@
      
      writeFeatureToDatabase(database_path, bi.label, features);
      
-     savePreparedEmbeddingImage(bi.image, bi.label, output_folder_path);
+     label_counts[bi.label]++;
+     std::ostringstream embed_filename;
+     embed_filename << output_folder_path << "/train_" << bi.label 
+                    << "_" << std::setfill('0') << std::setw(3) << label_counts[bi.label] << ".jpg";
+     
+     cv::Mat thresholded;
+     thresholdPipeline(bi.image, thresholded, false, -1);
+     
+     cv::Mat cleaned;
+     morphCleanup(thresholded, cleaned, 5, 3);
+     
+     cv::Mat labels, stats, centroids;
+     connectedComponents(cleaned, labels, stats, centroids);
+     
+     int total_pixels = bi.image.rows * bi.image.cols;
+     int min_region_area = static_cast<int>(total_pixels * 0.5 / 100.0);
+     
+     std::vector<int> valid_labels;
+     filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+     
+     if (!valid_labels.empty()) {
+       std::vector<RegionStats> region_stats;
+       extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
+       
+       std::sort(region_stats.begin(), region_stats.end(),
+                 [](const RegionStats &a, const RegionStats &b) {
+                   return a.area > b.area;
+                 });
+       
+       RegionStats largest = region_stats[0];
+       
+       cv::Moments moments = computeCentralMoments(labels, largest.label);
+       double angle = computeOrientationAngle(moments);
+       cv::RotatedRect obb = computeOrientedBoundingBox(labels, largest.label,
+                                                         largest.centroid, angle);
+       
+       float minE1, maxE1, minE2, maxE2;
+       computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
+       
+       std::cout << "  Angle: " << (angle * 180.0 / M_PI) << " deg"
+                 << ", OBB size: " << obb.size.width << "x" << obb.size.height << std::endl;
+       std::cout << "  Extents: E1[" << minE1 << ", " << maxE1 
+                 << "], E2[" << minE2 << ", " << maxE2 << "]" << std::endl;
+       
+       cv::Mat embimage;
+       prepEmbeddingImage(bi.image, embimage, largest.centroid.x,
+                         largest.centroid.y, angle,
+                         minE1, maxE1, minE2, maxE2, 0);
+       
+       cv::imwrite(embed_filename.str(), embimage);
+       std::cout << "  Saved ROI: " << embed_filename.str() 
+                 << " (size: " << embimage.cols << "x" << embimage.rows << ")" << std::endl;
+       
+       cv::Mat image_vector;
+       prepareForEigenspace(embimage, image_vector);
+       cv::Mat final_64x64 = image_vector.reshape(1, 64);
+       final_64x64.convertTo(final_64x64, CV_8U);
+       
+       std::ostringstream debug_filename;
+       debug_filename << output_folder_path << "/debug_64x64_" << bi.label 
+                      << "_" << std::setfill('0') << std::setw(3) << label_counts[bi.label] << ".jpg";
+       cv::imwrite(debug_filename.str(), final_64x64);
+       std::cout << "  Saved 64x64: " << debug_filename.str() << std::endl;
+     } else {
+       std::cerr << "  Warning: No valid regions found in " << bi.filename << std::endl;
+     }
      
      labels_set.insert(bi.label);
      result.train_samples_processed++;
@@ -339,10 +353,11 @@
          
          cv::Moments moments = computeCentralMoments(labels, largest.label);
          double angle = computeOrientationAngle(moments);
+         cv::RotatedRect obb = computeOrientedBoundingBox(labels, largest.label,
+                                                           largest.centroid, angle);
          
          float minE1, maxE1, minE2, maxE2;
-         computeProjectionExtents(labels, largest.label, largest.centroid,
-                                 angle, minE1, maxE1, minE2, maxE2);
+         computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
          
          cv::Mat embimage;
          prepEmbeddingImage(bi.image, embimage, largest.centroid.x,
@@ -408,14 +423,31 @@
    std::cout << "\n========== BUILDING EIGENSPACE ==========" << std::endl;
    
    std::vector<cv::Mat> training_images;
-   for (const auto &label : result.unique_labels) {
-     std::string train_image = base_folder_path + "/train_" + label + ".jpg";
-     cv::Mat img = cv::imread(train_image);
+   
+   DIR *dir = opendir(base_folder_path.c_str());
+   if (dir) {
+     struct dirent *entry;
+     std::vector<std::string> train_files;
      
-     if (!img.empty()) {
-       cv::Mat img_vector;
-       prepareForEigenspace(img, img_vector);
-       training_images.push_back(img_vector);
+     while ((entry = readdir(dir)) != nullptr) {
+       std::string filename = entry->d_name;
+       if (filename.find("train_") == 0 && filename.find(".jpg") != std::string::npos) {
+         train_files.push_back(base_folder_path + "/" + filename);
+       }
+     }
+     closedir(dir);
+     
+     std::sort(train_files.begin(), train_files.end());
+     
+     std::cout << "Loading " << train_files.size() << " prepared training images..." << std::endl;
+     
+     for (const auto &filepath : train_files) {
+       cv::Mat img = cv::imread(filepath);
+       if (!img.empty()) {
+         cv::Mat img_vector;
+         prepareForEigenspace(img, img_vector);
+         training_images.push_back(img_vector);
+       }
      }
    }
    
@@ -424,10 +456,15 @@
      buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
      saveEigenspace(eigenspace, eigenspace_prefix);
      
+     std::cout << "Building one-shot embeddings (1 per label)..." << std::endl;
      std::vector<EmbeddingFeature> embedding_database;
+     std::map<std::string, bool> label_embedded;
+     
      for (const auto &label : result.unique_labels) {
-       std::string train_image = base_folder_path + "/train_" + label + ".jpg";
-       cv::Mat img = cv::imread(train_image);
+       std::ostringstream first_train_file;
+       first_train_file << base_folder_path << "/train_" << label << "_001.jpg";
+       
+       cv::Mat img = cv::imread(first_train_file.str());
        
        if (!img.empty()) {
          cv::Mat img_vector;
@@ -440,11 +477,15 @@
          ef.label = label;
          ef.embedding = projection.clone();
          embedding_database.push_back(ef);
+         
+         std::cout << "  Created embedding for: " << label << std::endl;
        }
      }
      
      saveEmbeddingDatabase(embedding_database, embedding_db_path);
-     std::cout << "Eigenspace built and embeddings saved" << std::endl;
+     std::cout << "Eigenspace built with " << training_images.size() 
+               << " images and " << embedding_database.size() 
+               << " one-shot embeddings saved" << std::endl;
    } else {
      std::cout << "Skipping eigenspace (need at least 2 training images)" << std::endl;
    }

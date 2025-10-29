@@ -160,7 +160,9 @@
    drawControlItem(panel, "e", "Record eval", y); y += 18;
    drawControlItem(panel, "x", "Compare matrix", y); y += 18;
    drawControlItem(panel, "v", "Manage database", y); y += 18;
-   drawControlItem(panel, "p", "Print features", y); y += 22;
+   drawControlItem(panel, "p", "Print features", y); y += 18;
+   drawControlItem(panel, "l", "Load image", y); y += 18;
+   drawControlItem(panel, "w", "Embed debug", y); y += 22;
    
    drawControlItem(panel, "+/-", "Threshold", y); y += 18;
    drawControlItem(panel, "d", "Dynamic thresh", y); y += 18;

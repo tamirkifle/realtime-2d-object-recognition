@@ -120,4 +120,37 @@
   */
  int runBatchProcessing(const std::string &base_folder_path);
  
+ /**
+  * Computes projection extents from oriented bounding box
+  * Uses OBB dimensions directly for consistent cropping
+  * @param obb Oriented bounding box from cv::minAreaRect
+  * @param minE1 Output: min extent along primary axis
+  * @param maxE1 Output: max extent along primary axis
+  * @param minE2 Output: min extent along secondary axis
+  * @param maxE2 Output: max extent along secondary axis
+  * @param padding Padding to add on all sides
+  * @return 0 on success
+  */
+  int computeExtentsFromOBB(const cv::RotatedRect &obb,
+    float &minE1, float &maxE1,
+    float &minE2, float &maxE2,
+    float padding = 10.0f);
+
+/**
+* Computes projection extents along principal axes
+* @param labels Label map
+* @param region_label Region to analyze
+* @param centroid Region centroid
+* @param angle Orientation angle
+* @param minE1 Output: min extent along primary axis
+* @param maxE1 Output: max extent along primary axis
+* @param minE2 Output: min extent along secondary axis
+* @param maxE2 Output: max extent along secondary axis
+* @return 0 on success
+*/
+int computeProjectionExtents(cv::Mat &labels, int region_label,
+        cv::Point centroid, double angle,
+        float &minE1, float &maxE1,
+        float &minE2, float &maxE2);
+        
  #endif

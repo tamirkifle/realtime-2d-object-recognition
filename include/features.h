@@ -40,16 +40,17 @@
   */
  double computeOrientationAngle(cv::Moments &moments);
  
- /**
-  * Computes the oriented bounding box for a region using cv::minAreaRect
+/**
+  * Computes the oriented bounding box for a region using moment-based angle
+  * Rotates all region pixels by -angle and finds axis-aligned bounding box
   * @param labels Label map (CV_32S)
   * @param region_label Label of the region
-  * @param centroid Region centroid (unused, kept for API compatibility)
-  * @param angle Orientation angle in radians (unused, kept for API compatibility)
-  * @return RotatedRect representing the minimum area oriented bounding box
+  * @param centroid Region centroid
+  * @param angle Orientation angle in radians (from computeOrientationAngle)
+  * @return RotatedRect representing the oriented bounding box aligned with moment axis
   */
- cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
-                                             const cv::Point &centroid, double angle);
+  cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
+    const cv::Point &centroid, double angle);
  
  /**
   * Computes percent filled (region area / oriented bounding box area)

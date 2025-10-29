@@ -24,8 +24,10 @@ bin/
 # Data files (keep structure, ignore generated content)
 object_db.csv
 evaluation_results.csv
-data/eigenspace_*.yml
-data/embedding_db.yml
+eigenspace_*.yml
+embedding_db.yml
+
+
 
 # Ignore test/debug saved images
 original_*.jpg
