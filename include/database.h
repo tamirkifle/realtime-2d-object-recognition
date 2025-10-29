@@ -47,12 +47,6 @@
  int printDatabase(const std::vector<LabeledFeature> &database);
  
  /**
-  * Gets user input for object label via console
-  * @return Label string entered by user
-  */
- std::string promptForLabel();
- 
- /**
   * Checks if database file exists
   * @param filename Path to database file
   * @return true if file exists

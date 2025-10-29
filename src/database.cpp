@@ -107,14 +107,6 @@
    return 0;
  }
  
- std::string promptForLabel() {
-   std::string label;
-   std::cout << "\n=== TRAINING MODE ===" << std::endl;
-   std::cout << "Enter object label/name: ";
-   std::getline(std::cin, label);
-   return label;
- }
- 
  bool databaseExists(const std::string &filename) {
    std::ifstream file(filename);
    bool exists = file.good();

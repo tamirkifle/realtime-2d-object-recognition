@@ -94,12 +94,6 @@
                            std::vector<EvaluationResult> &results);
  
  /**
-  * Prompts user for ground truth label during evaluation (console version)
-  * @return True label entered by user
-  */
- std::string promptForTrueLabel();
- 
- /**
   * Gets string representation of classifier type
   * @param classifier Classifier type enum
   * @return String name

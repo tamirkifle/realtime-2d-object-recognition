@@ -201,11 +201,3 @@
    file.close();
    return results.size();
  }
- 
- std::string promptForTrueLabel() {
-   std::string label;
-   std::cout << "\n=== EVALUATION MODE ===" << std::endl;
-   std::cout << "Enter TRUE label for this object: ";
-   std::getline(std::cin, label);
-   return label;
- }
