@@ -227,18 +227,21 @@
              color = cv::Scalar(0, 255, 0);
            }
            
+           cv::rectangle(baseline_frame, region_stats[i].bbox, color, 2);
+           
            std::ostringstream oss;
-           oss << label_text << " (d=" << std::fixed << std::setprecision(2) 
+           oss << label_text << " (" << static_cast<int>(result.confidence * 100) 
+               << "%, d=" << std::fixed << std::setprecision(2) 
                << result.distance << ")";
            label_text = oss.str();
            
            cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
            
            cv::putText(baseline_frame, label_text, text_pos, 
-                       cv::FONT_HERSHEY_SIMPLEX, 0.7, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                        cv::Scalar(0, 0, 0), 3);
            cv::putText(baseline_frame, label_text, text_pos, 
-                       cv::FONT_HERSHEY_SIMPLEX, 0.7, 
+                       cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                        color, 2);
          }
        }
@@ -270,19 +273,24 @@
          double distance;
          classifyEigenspace(projection, embedding_database, predicted_label, distance);
          
+         cv::Scalar color(0, 165, 255);
+         cv::rectangle(eigenspace_frame, region_stats[i].bbox, color, 2);
+         
+         double confidence = computeConfidence(distance / 100.0);
+         
          std::ostringstream oss;
-         oss << predicted_label << " (d=" << std::fixed << std::setprecision(0) 
+         oss << predicted_label << " (" << static_cast<int>(confidence * 100)
+             << "%, d=" << std::fixed << std::setprecision(0) 
              << distance << ")";
          std::string label_text = oss.str();
          
          cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
-         cv::Scalar color(0, 165, 255);
          
          cv::putText(eigenspace_frame, label_text, text_pos, 
-                     cv::FONT_HERSHEY_SIMPLEX, 0.7, 
+                     cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                      cv::Scalar(0, 0, 0), 3);
          cv::putText(eigenspace_frame, label_text, text_pos, 
-                     cv::FONT_HERSHEY_SIMPLEX, 0.7, 
+                     cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                      color, 2);
        }
      }
