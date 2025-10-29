@@ -3,8 +3,8 @@
  * Date: October 2025
  * CS 5330 Computer Vision - Project 2
  *
- * Purpose: Interactive GUI control panel for object recognition system.
- * Provides visual controls for training, classification, and parameter adjustment.
+ * Purpose: Unified GUI with embedded video feeds in grid layout.
+ * Single window containing all video streams and control panel.
  */
 
  #ifndef GUI_H
@@ -12,7 +12,7 @@
  
  #include <opencv2/opencv.hpp>
  #include <string>
- #include <functional>
+ #include <map>
  
  struct GUIState {
    bool show_threshold;
@@ -20,6 +20,8 @@
    bool show_regions;
    bool show_annotated;
    bool show_features;
+   bool show_baseline;
+   bool show_eigenspace;
    bool show_region_info;
    bool classification_mode;
    bool eigenspace_classification_mode;
@@ -38,50 +40,48 @@
    double last_distance;
  };
  
- struct ButtonRegion {
-   cv::Rect rect;
-   std::string label;
-   std::function<void()> callback;
-   bool is_toggle;
-   bool is_active;
-   cv::Scalar active_color;
-   cv::Scalar inactive_color;
+ struct VideoFeed {
+   std::string name;
+   cv::Mat frame;
+   bool enabled;
  };
  
- class ControlPanelGUI {
+ class UnifiedGUI {
  public:
-   ControlPanelGUI(int width = 500, int height = 800);
+   UnifiedGUI(int cell_width = 320, int cell_height = 240, 
+              int control_panel_width = 400);
    
-   void update(const GUIState &state);
-   void draw(cv::Mat &panel);
-   void handleMouseClick(int x, int y);
-   void registerCallback(const std::string &button_name, std::function<void()> callback);
+   void setFeed(const std::string &name, const cv::Mat &frame, bool enabled = true);
+   void updateState(const GUIState &state);
+   void render(cv::Mat &output);
    
-   cv::Mat getPanel() const { return panel_; }
+   int getWidth() const { return total_width_; }
+   int getHeight() const { return total_height_; }
  
  private:
-   int width_;
-   int height_;
-   cv::Mat panel_;
-   std::vector<ButtonRegion> buttons_;
+   int cell_width_;
+   int cell_height_;
+   int control_panel_width_;
+   int total_width_;
+   int total_height_;
+   int grid_cols_;
+   int grid_rows_;
+   
+   std::map<std::string, VideoFeed> feeds_;
    GUIState current_state_;
    
-   void drawHeader();
-   void drawWorkflowSection();
-   void drawViewControlsSection();
-   void drawParametersSection();
-   void drawStatusSection();
-   void drawButton(const ButtonRegion &button);
-   void drawSectionHeader(const std::string &title, int y);
-   void drawParameter(const std::string &name, const std::string &value, 
-                      int y, cv::Scalar color = cv::Scalar(255, 255, 255));
-   void drawStatusIndicator(const std::string &label, bool active, int y);
-   
-   ButtonRegion createButton(int x, int y, int w, int h, 
-                            const std::string &label,
-                            bool is_toggle = false);
+   void drawVideoGrid(cv::Mat &canvas);
+   void drawControlPanel(cv::Mat &canvas);
+   void drawFeedCell(cv::Mat &canvas, const VideoFeed &feed, int row, int col);
+   void drawWorkflowSection(cv::Mat &panel, int &y);
+   void drawParametersSection(cv::Mat &panel, int &y);
+   void drawStatusSection(cv::Mat &panel, int &y);
+   void drawSectionHeader(cv::Mat &panel, const std::string &title, int y);
+   void drawParameter(cv::Mat &panel, const std::string &name, 
+                      const std::string &value, int y, 
+                      cv::Scalar color = cv::Scalar(255, 255, 255));
+   void drawStatusIndicator(cv::Mat &panel, const std::string &label, 
+                           bool active, int y);
  };
- 
- void mouseCallbackWrapper(int event, int x, int y, int flags, void* userdata);
  
  #endif

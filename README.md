@@ -6,7 +6,7 @@
 
 ## Overview
 
-Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features a **professional GUI control panel** for intuitive operation. The system performs:
+Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features a **unified GUI with embedded video grid** for professional presentation. The system performs:
 - Video thresholding to separate objects from background
 - Morphological filtering for noise reduction
 - Connected components analysis for segmentation
@@ -14,47 +14,69 @@ Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features 
 - Dual classification systems:
   - **Baseline**: Nearest-neighbor with 7 hand-crafted features
   - **Eigenspace**: PCA-based one-shot learning with 20 components
-- Interactive GUI for easy training, testing, and parameter adjustment
+- **Single-window GUI** with 3×3 video grid + integrated control panel
 
-## Display Windows
+## Unified GUI Interface
 
-The system features **9 simultaneous display windows** with a professional control panel:
+The system features a **single window** with embedded video grid (1360×720 pixels):
 
-**Processing Pipeline (6 windows):**
+### Layout:
+```
+┌─────────────────────────────────────────────┬──────────────┐
+│         3×3 VIDEO GRID (960×720)            │   CONTROL    │
+│  ┌────────┬────────┬────────┐               │    PANEL     │
+│  │Original│Thresh  │Cleaned │               │   (400px)    │
+│  ├────────┼────────┼────────┤               │              │
+│  │Regions │Annotate│Features│               │  Workflow    │
+│  ├────────┼────────┼────────┤               │  Progress    │
+│  │Baseline│Eigenspc│ Empty  │               │              │
+│  └────────┴────────┴────────┘               │  Parameters  │
+│                                              │              │
+│  Each cell: 320×240 pixels                  │  Status      │
+└─────────────────────────────────────────────┴──────────────┘
+```
+
+### Video Grid (Left Side - 9 cells):
 1. **Original** - Clean camera feed (always visible)
 2. **Thresholded** - Binary threshold result (toggle: 't')
 3. **Cleaned** - Morphologically filtered (toggle: 'm')
 4. **Regions** - Colored region map (toggle: 'r')
 5. **Annotated** - Region info overlay (toggle: 'o')
 6. **Features** - Orientation axis + oriented bbox (toggle: 'f')
+7. **Baseline** - Baseline classification, green labels (toggle: 'c')
+8. **Eigenspace** - Eigenspace classification, orange labels (toggle: 'E')
+9. **Empty** - Reserved for future expansion
 
-**Classification Comparison (2 windows):**
-7. **Baseline Classification** - Hand-crafted features, green labels (toggle: 'c')
-8. **Eigenspace Classification** - PCA embeddings, orange labels (toggle: 'E')
+### Control Panel (Right Side):
 
-**Control Interface (1 window):**
-9. **Control Panel** - Interactive GUI with status and controls (toggle: 'g') ⭐
+**Workflow Section:**
+- Visual progress indicators for 4-step workflow
+- Green checkmarks for completed steps
+- Real-time workflow guidance
 
-### Recommended Layout:
-```
-┌─────────┬─────────┬─────────┐
-│Original │Threshold│ Cleaned │
-├─────────┼─────────┼─────────┤
-│ Regions │Annotated│Features │
-├─────────┼─────────┼─────────┤
-│Baseline │Eigenspace│Control │
-│(GREEN)  │(ORANGE) │ Panel  │
-└─────────┴─────────┴─────────┘
-```
+**Parameters Section:**
+- Real-time display of all adjustable parameters
+- Current threshold mode and values
+- Morphology settings
+- Area filtering percentage
+- Unknown object threshold
 
-The Control Panel provides:
-- ✅ Visual workflow progress tracking
-- ✅ Real-time parameter monitoring  
-- ✅ System status indicators
-- ✅ Training/classification statistics
-- ✅ Professional presentation interface
+**Status Section:**
+- Active classifier indicators (Baseline/Eigenspace)
+- Training database statistics
+- Embedding database statistics
+- Current region count
+- Last classification result with distance
 
-## Quick Start Guide (With GUI)
+**Benefits:**
+- ✅ All information in one window
+- ✅ Easy to arrange and screenshot
+- ✅ Professional grid layout
+- ✅ Real-time status monitoring
+- ✅ Disabled views show as grayed-out cells
+- ✅ Clean, organized presentation
+
+## Quick Start Guide (With Unified GUI)
 
 ### 1. Launch System
 ```bash
@@ -63,58 +85,62 @@ cd src && make && cd ../bin
 ```
 
 **What you'll see:**
-- Original video window
-- Control Panel showing workflow steps (all gray initially)
-- Other processing windows (threshold, cleaned, etc.)
+- **Single 1360×720 window** titled "Object Recognition System"
+- **Left side**: 3×3 grid of video feeds (each 320×240)
+- **Right side**: Control panel (400px wide)
+- All views embedded in one professional interface
 
 ### 2. Follow GUI Workflow Indicators
 
-The Control Panel shows a 4-step workflow. Follow the steps in order:
+The Control Panel (right side) shows a 4-step workflow. Follow the steps in order:
 
 **Step 1: Train Baseline** (Green when >0 samples)
 ```
 Place object → Press 'n' → Enter "pen" → Repeat 3-5 times
-Watch "Training Samples" count increase in Status Section
+Watch "Samples: 15" count increase in Status Section
+Watch top-left of grid (Original) for video feed
 Repeat for all 5 objects
 ```
 
 **Step 2: Build Eigenspace** (Green when built)
 ```
 Press 'b'
-Watch "Eigenspace Built" indicator turn green in Status Section
+Watch "● Eigen Built" indicator turn green in Status Section
+Console shows: "Built eigenspace with 20 components from 15 images"
 ```
 
 **Step 3: Train Eigenspace** (Green when >0 embeddings)
 ```
 Place object → Press 'T' → Enter "pen" (once per object)
-Watch "Embeddings" count increase in Status Section
+Watch "Embeddings: 5" count increase in Status Section
 Repeat for all 5 objects (1 sample each)
 ```
 
 **Step 4: Classify Objects** (Green when classifiers active)
 ```
-Press 'c' for baseline
-Press 'E' for eigenspace
-Watch classifier indicators turn green in Status Section
-Test all objects and compare results!
+Press 'c' for baseline → Grid cell 7 (bottom-left) activates with GREEN labels
+Press 'E' for eigenspace → Grid cell 8 (bottom-center) activates with ORANGE labels
+Watch both classifier indicators turn green in Status Section
+Test all objects and compare results side-by-side in the grid!
 ```
 
 ### 3. Monitor Status in Real-Time
 
 The Control Panel Status Section shows:
-- Active classifiers (green circles)
+- ● Baseline / ● Eigenspace (green when active)
 - Training database size
 - Current detections
 - Last classification result
 
+All updates happen automatically as you use the system!
+
 ### 4. Capture Results
 
-With GUI visible, press 's' to save:
-- All processing windows
-- Classification results
-- Professional GUI screenshot showing system state
+Press 's' to save:
+- Individual frames for each active view
+- **Unified GUI screenshot** (entire window with grid + panel)
 
-Perfect for report documentation! 📸
+Perfect for report - one screenshot shows everything! 📸
 
 ## Target Objects
 
@@ -192,7 +218,7 @@ cd bin
 - `b` - **Build eigenspace** from training images using PCA
 - `T` - **Training mode for eigenspace**: Save eigenspace embeddings to database
 - `E` - **Toggle eigenspace classification mode** (PCA-based one-shot)
-- `s` - Save all frames (6 base + classification windows if enabled)
+- `s` - Save unified GUI screenshot + all individual frames
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
 - `+/-` - Increase/decrease manual threshold value
@@ -206,15 +232,12 @@ cd bin
 
 Press `g` to toggle the interactive control panel window. The GUI displays:
 
+The control panel is **always visible** on the right side of the unified window and displays:
+
 **Workflow Section:**
 - Visual progress indicators for 4-step workflow
 - Green checkmarks for completed steps
 - Real-time workflow guidance
-
-**View Controls Section:**
-- Toggle buttons for all 6 view windows
-- Active views highlighted in green
-- Click or use keyboard shortcuts
 
 **Parameters Section:**
 - Real-time display of all adjustable parameters
@@ -223,14 +246,14 @@ Press `g` to toggle the interactive control panel window. The GUI displays:
 - Area filtering percentage
 - Unknown object threshold
 
-**System Status Section:**
+**Status Section:**
 - Active classifier indicators (Baseline/Eigenspace)
 - Training database statistics
 - Embedding database statistics
 - Current region count
 - Last classification result with distance
 
-All keyboard controls remain functional when GUI is active.
+All keyboard controls remain functional. Toggling views with 't', 'm', 'r', 'o', 'f' will enable/disable the corresponding grid cell.
 
 ## Project Structure
 

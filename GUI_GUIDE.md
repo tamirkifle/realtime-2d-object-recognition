@@ -1,22 +1,91 @@
-# GUI Control Panel User Guide
+# Unified GUI User Guide
 
 ## Overview
 
-The Control Panel provides a visual interface for monitoring and controlling the object recognition system. It displays real-time status, workflow progress, and system parameters in an intuitive layout.
+The system features a **single unified window** (1360×720 pixels) containing a 3×3 video grid and an integrated control panel. All video feeds, status information, and controls are embedded in one professional interface.
+
+## Window Layout
+
+```
+┌──────────────────────────────────────┬─────────────────┐
+│                                      │                 │
+│         3×3 VIDEO GRID               │    CONTROL      │
+│         (960 × 720)                  │     PANEL       │
+│                                      │   (400 × 720)   │
+│  ┌─────────┬─────────┬─────────┐    │                 │
+│  │Original │Threshold│ Cleaned │    │  ┌───────────┐  │
+│  │ 320×240 │ 320×240 │ 320×240 │    │  │ WORKFLOW  │  │
+│  ├─────────┼─────────┼─────────┤    │  ├───────────┤  │
+│  │ Regions │Annotated│Features │    │  │● Step 1   │  │
+│  │ 320×240 │ 320×240 │ 320×240 │    │  │● Step 2   │  │
+│  ├─────────┼─────────┼─────────┤    │  │○ Step 3   │  │
+│  │Baseline │Eigenspc │ Empty   │    │  │○ Step 4   │  │
+│  │ 320×240 │ 320×240 │ 320×240 │    │  └───────────┘  │
+│  └─────────┴─────────┴─────────┘    │                 │
+│                                      │  ┌───────────┐  │
+│  Toggle views: t,m,r,o,f             │  │PARAMETERS │  │
+│  Enable classifiers: c,E             │  ├───────────┤  │
+│                                      │  │ Settings  │  │
+│                                      │  └───────────┘  │
+│                                      │                 │
+│                                      │  ┌───────────┐  │
+│                                      │  │  STATUS   │  │
+│                                      │  ├───────────┤  │
+│                                      │  │● Base: ON │  │
+│                                      │  │● Eigen:ON │  │
+│                                      │  │Samples:15 │  │
+│                                      │  └───────────┘  │
+└──────────────────────────────────────┴─────────────────┘
+         Total Window: 1360 × 720 pixels
+```
 
 ## Accessing the GUI
 
-**Toggle:** Press `g` key to show/hide the Control Panel window
+**Launch:**
+```bash
+./objRecognition
+```
 
-The GUI is **non-blocking** - all keyboard controls continue to work while the GUI is displayed.
+The unified GUI opens automatically as the main window titled **"Object Recognition System"**.
 
-## GUI Layout
+**No toggle needed** - the GUI is always visible and contains everything!
 
-### 1. Header Section
-- System title and version
-- Quick identification of the control panel
+## Video Grid Layout (Left Side)
 
-### 2. Workflow Section (Step Progress)
+The 3×3 grid contains 8 active video feeds + 1 empty cell:
+
+### Row 1: Basic Processing
+- **Cell (0,0) - Original**: Raw camera feed (always enabled)
+- **Cell (0,1) - Thresholded**: Binary threshold output (toggle: 't')
+- **Cell (0,2) - Cleaned**: Morphologically filtered (toggle: 'm')
+
+### Row 2: Analysis
+- **Cell (1,0) - Regions**: Colored region map (toggle: 'r')
+- **Cell (1,1) - Annotated**: Bounding boxes + labels (toggle: 'o')
+- **Cell (1,2) - Features**: Orientation axis + bbox (toggle: 'f')
+
+### Row 3: Classification
+- **Cell (2,0) - Baseline**: GREEN labels, 7-feature method (toggle: 'c')
+- **Cell (2,1) - Eigenspace**: ORANGE labels, PCA method (toggle: 'E')
+- **Cell (2,2) - Empty**: Reserved for future features
+
+### Cell Appearance:
+
+**Enabled Cell:**
+- Full-color video feed
+- Label at top (white text on dark background)
+- Border highlighting active feed
+
+**Disabled Cell:**
+- Gray filled rectangle
+- Label showing "[Name] (disabled)"
+- Muted appearance
+
+**Example:**
+```
+Press 't' → Thresholded cell shows video
+Press 't' again → Thresholded cell shows gray "(disabled)"
+```
 
 Visual progress tracking for the complete workflow:
 
@@ -149,27 +218,67 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - `e` - Record evaluation
 - `g` - Toggle this GUI
 
-## Advantages of GUI Control Panel
+## Advantages of Unified GUI
 
-### For Development:
-- **Visual debugging** - See all system state at a glance
-- **Parameter monitoring** - Track all adjustable values
-- **Workflow guidance** - Know what step comes next
+### For Users:
+- **Single window** - No managing multiple windows
+- **Organized layout** - Everything in logical grid
+- **Quick overview** - See entire system at a glance
+- **Easy screenshots** - One capture gets everything
+- **Professional** - Looks like production software
 
 ### For Demonstrations:
-- **Professional appearance** - Clean, organized interface
-- **Status transparency** - Viewers can see system state
-- **Progress tracking** - Clear workflow visualization
+- **Clean presentation** - Unified, organized interface
+- **Easy to record** - One window to capture
+- **Clear workflow** - Visual progress indicators
+- **Status transparency** - All information visible
 
 ### For Report:
-- **Screenshots** - Professional GUI images for report
-- **Documentation** - GUI shows current configuration
-- **Validation** - Proves system is working correctly
+- **Perfect screenshots** - Grid + control panel in one image
+- **Documentation** - Shows current configuration
+- **Validation** - Proves all steps working
+- **Comparison** - Baseline and eigenspace side-by-side in grid
 
-### For Future Extensions:
-- **Modular design** - Easy to add new sections
-- **Scalable layout** - Can accommodate more features
-- **Consistent styling** - Professional appearance maintained
+### Technical:
+- **Efficient** - Single render call
+- **Scalable** - Easy to add more grid cells
+- **Modular** - Each feed independent
+- **Extensible** - Ready for future features (9th cell available!)
+
+## Saving Screenshots
+
+Press `s` key to save:
+
+### 1. Unified GUI Screenshot
+- **File**: `unified_gui_[timestamp].jpg`
+- **Content**: Entire window (1360×720) with grid + control panel
+- **Perfect for**: Report cover image, system overview demonstrations
+
+### 2. Individual Feed Screenshots
+- **Files**: `original_[timestamp].jpg`, `threshold_[timestamp].jpg`, etc.
+- **Content**: Each active feed saved separately at full resolution
+- **Perfect for**: Detailed analysis, comparing individual processing steps
+
+### 3. Classification Results (if enabled)
+- **Files**: `baseline_[timestamp].jpg`, `eigenspace_[timestamp].jpg`
+- **Content**: Classification window with labels and distances
+- **Perfect for**: Method comparison, accuracy demonstration
+
+**Console output shows all saved files:**
+```
+Saved unified GUI: unified_gui_20251028_143052.jpg
+Saved individual frames:
+  - original_20251028_143052.jpg
+  - threshold_20251028_143052.jpg
+  - cleaned_20251028_143052.jpg
+  - regions_20251028_143052.jpg
+  - annotated_20251028_143052.jpg
+  - features_20251028_143052.jpg
+  - baseline_20251028_143052.jpg (baseline classification)
+  - eigenspace_20251028_143052.jpg (eigenspace classification)
+```
+
+One keypress gives you everything you need for your report! 📸
 
 ## Technical Details
 

@@ -68,15 +68,35 @@ A professional real-time 2D object recognition system with dual classification m
 - Side-by-side baseline comparison
 - Performance comparison framework
 
-## 🎨 GUI Extension (Bonus)
+## 🎨 GUI Extension (Major Enhancement)
 
-Professional control panel with:
-- **Workflow Progress Tracking**: Visual step-by-step guidance
-- **View Control Grid**: Toggle all windows with status indicators
-- **Real-Time Parameters**: Live display of all adjustable settings
-- **System Status Dashboard**: Active modes, database statistics, detection counts
-- **Classification Results**: Last classification with distance metric
-- **Extensible Design**: Ready for future enhancements
+**Unified GUI Interface** with embedded video grid:
+- **Single window** (1360×720) contains everything
+- **3×3 video grid** (960×720) on left side
+  - Each cell: 320×240 pixels
+  - Labeled headers for each view
+  - Disabled views shown as grayed-out cells
+  - Real-time updates at video frame rate
+- **Control panel** (400px) on right side
+  - Workflow progress tracking (4 steps)
+  - Real-time parameter display
+  - System status dashboard
+  - Training and classification statistics
+  - Last classification result
+- **Professional presentation**:
+  - Clean grid layout
+  - Color-coded status indicators
+  - Dark theme (30,30,30 background)
+  - Consistent typography
+  - Easy to screenshot for reports
+
+### Advantages Over Multi-Window:
+- ✅ **One window** instead of 9 separate windows
+- ✅ **Organized layout** - grid keeps everything aligned
+- ✅ **Easy screenshots** - entire system state in one image
+- ✅ **Professional appearance** - looks like production software
+- ✅ **Better for demos** - everything visible at once
+- ✅ **Easier window management** - no manual arrangement needed
 
 ## 🏗️ System Architecture
 
@@ -118,18 +138,38 @@ Display (9 Windows + GUI)
 
 ## 🎮 User Interface
 
+### Unified GUI Design:
+- **Single window** containing all elements (1360×720 pixels)
+- **Video grid**: 3×3 layout on left (960×720)
+  - Row 1: Original, Thresholded, Cleaned
+  - Row 2: Regions, Annotated, Features
+  - Row 3: Baseline Classification, Eigenspace Classification, (Empty)
+- **Control panel**: Right side (400×720)
+  - Workflow progress (4 steps with visual indicators)
+  - Parameters display (all adjustable values)
+  - Status dashboard (active modes, statistics)
+
 ### Visual Elements:
-- 9 simultaneous windows showing complete pipeline
-- Color-coded classification results (green/orange/red)
-- GUI control panel with status indicators
-- Real-time parameter displays
-- Workflow progress tracking
+- Color-coded classification results:
+  - **Green** = Baseline correct classification
+  - **Orange** = Eigenspace correct classification
+  - **Red** = Unknown object
+- Real-time status indicators (green circles)
+- Workflow progress tracking (completed steps in green)
+- Disabled grid cells shown grayed-out
 
 ### Interaction Methods:
 - **Keyboard shortcuts**: Fast access to all features
-- **GUI monitoring**: Visual feedback and status
+- **Visual feedback**: GUI updates every frame
 - **Console output**: Detailed logging and debugging
-- **Mouse controls**: Ready for future clickable buttons
+- **Grid layout**: Professional presentation
+
+### Professional Presentation:
+- All information visible in single window
+- No manual window arrangement needed
+- Easy to capture entire system state
+- Clean, organized interface
+- Perfect for demonstrations and reports
 
 ## 📈 Performance Features
 
@@ -194,11 +234,12 @@ Comprehensive documentation provided:
 ## 🎬 Demonstration Ready
 
 Perfect for:
-- **Live demos**: Professional GUI for presentations
-- **Report screenshots**: Clean, labeled visual documentation
-- **Video recording**: All windows arranged for easy capture
+- **Live demos**: Unified GUI shows everything in one window
+- **Report screenshots**: Single capture shows complete system state
+- **Video recording**: Professional grid layout, easy to record
 - **Performance testing**: Evaluation tools built-in
-- **Method comparison**: Side-by-side classification display
+- **Method comparison**: Side-by-side in grid cells 7 and 8
+- **Academic presentations**: Professional, organized interface
 
 ## 🔮 Future Work
 
@@ -221,11 +262,11 @@ The extensible architecture supports:
 
 ---
 
-**Total Lines of Code:** ~2,500+  
+**Total Lines of Code:** ~2,700+  
 **Modules:** 11 (threshold, morphology, segmentation, features, database, recognition, evaluation, eigenspace, utilities, gui, main)  
 **Documentation Files:** 5  
 **Classification Methods:** 2 (baseline + eigenspace)  
-**Display Windows:** 9 (processing + classification + GUI)  
+**Display Interface:** 1 unified window with 8-feed grid + control panel ⭐  
 
 ## 🚀 Ready for Submission
 

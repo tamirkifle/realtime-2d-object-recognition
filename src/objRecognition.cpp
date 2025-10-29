@@ -77,13 +77,8 @@
                  (int)capdev->get(cv::CAP_PROP_FRAME_HEIGHT));
    std::cout << "Video size: " << refS.width << " x " << refS.height << std::endl;
  
-   cv::namedWindow("Original", cv::WINDOW_AUTOSIZE);
-   cv::namedWindow("Thresholded", cv::WINDOW_AUTOSIZE);
-   cv::namedWindow("Cleaned", cv::WINDOW_AUTOSIZE);
-   cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
-   cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
-   cv::namedWindow("Features", cv::WINDOW_AUTOSIZE);
-   cv::namedWindow("Control Panel", cv::WINDOW_AUTOSIZE);
+   cv::namedWindow("Object Recognition System", cv::WINDOW_NORMAL);
+   cv::resizeWindow("Object Recognition System", 1360, 720);
  
    cv::Mat frame;
    bool show_threshold = true;
@@ -91,8 +86,9 @@
    bool show_regions = true;
    bool show_annotated = true;
    bool show_features = true;
+   bool show_baseline = false;
+   bool show_eigenspace = false;
    bool show_region_info = true;
-   bool show_gui = true;
    bool classification_mode = false;
    bool eigenspace_classification_mode = false;
    bool use_saturation = false;
@@ -114,7 +110,7 @@
    std::vector<EmbeddingFeature> embedding_database;
    bool eigenspace_built = false;
    
-   ControlPanelGUI gui_panel(500, 800);
+   UnifiedGUI gui(320, 240, 400);
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -135,7 +131,6 @@
    std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
    std::cout << "  'E' - Toggle eigenspace classification mode" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
-   std::cout << "  'g' - Toggle GUI control panel" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
@@ -143,7 +138,7 @@
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
    std::cout << "  '<'/'>' - Adjust minimum region area %" << std::endl;
    std::cout << "  'u'/'U' - Adjust unknown object threshold" << std::endl;
-   std::cout << "\nGUI Control Panel is active - use mouse or keyboard!" << std::endl;
+   std::cout << "\nUnified GUI active - all views in single window!" << std::endl;
    
    if (!databaseExists(DATABASE_FILE)) {
      createDatabase(DATABASE_FILE);
@@ -299,96 +294,64 @@
                  << min_area_percent << "%)" << std::endl;
      }
  
-     cv::imshow("Original", frame);
-     if (show_threshold) {
-       cv::imshow("Thresholded", thresholded);
-     }
-     if (show_cleaned) {
-       cv::imshow("Cleaned", cleaned);
-     }
-     if (show_regions) {
-       cv::imshow("Regions", region_map);
-     }
-     if (show_annotated) {
-       cv::imshow("Annotated", annotated_frame);
-     }
-     if (show_features) {
-       cv::imshow("Features", features_frame);
-     }
-     if (classification_mode) {
-       cv::imshow("Baseline Classification", baseline_frame);
-     }
-     if (eigenspace_classification_mode) {
-       cv::imshow("Eigenspace Classification", eigenspace_frame);
-     }
+     gui.setFeed("Original", frame, true);
+     gui.setFeed("Thresholded", thresholded, show_threshold);
+     gui.setFeed("Cleaned", cleaned, show_cleaned);
+     gui.setFeed("Regions", region_map, show_regions);
+     gui.setFeed("Annotated", annotated_frame, show_annotated);
+     gui.setFeed("Features", features_frame, show_features);
+     gui.setFeed("Baseline", baseline_frame, classification_mode);
+     gui.setFeed("Eigenspace", eigenspace_frame, eigenspace_classification_mode);
      
-     if (show_gui) {
-       GUIState gui_state;
-       gui_state.show_threshold = show_threshold;
-       gui_state.show_cleaned = show_cleaned;
-       gui_state.show_regions = show_regions;
-       gui_state.show_annotated = show_annotated;
-       gui_state.show_features = show_features;
-       gui_state.show_region_info = show_region_info;
-       gui_state.classification_mode = classification_mode;
-       gui_state.eigenspace_classification_mode = eigenspace_classification_mode;
-       gui_state.use_saturation = use_saturation;
-       gui_state.use_dynamic_threshold = use_dynamic;
-       gui_state.manual_threshold = manual_threshold;
-       gui_state.morph_close_size = morph_close_size;
-       gui_state.morph_open_size = morph_open_size;
-       gui_state.min_area_percent = min_area_percent;
-       gui_state.unknown_threshold = unknown_threshold;
-       gui_state.num_training_samples = database.size();
-       gui_state.num_embeddings = embedding_database.size();
-       gui_state.eigenspace_built = eigenspace_built;
-       gui_state.num_regions_detected = region_stats.size();
-       gui_state.last_classified_label = has_last_result ? last_result.label : "";
-       gui_state.last_distance = has_last_result ? last_result.distance : 0.0;
-       
-       gui_panel.update(gui_state);
-       cv::Mat control_panel = gui_panel.getPanel();
-       cv::imshow("Control Panel", control_panel);
-     }
+     GUIState gui_state;
+     gui_state.show_threshold = show_threshold;
+     gui_state.show_cleaned = show_cleaned;
+     gui_state.show_regions = show_regions;
+     gui_state.show_annotated = show_annotated;
+     gui_state.show_features = show_features;
+     gui_state.show_baseline = classification_mode;
+     gui_state.show_eigenspace = eigenspace_classification_mode;
+     gui_state.show_region_info = show_region_info;
+     gui_state.classification_mode = classification_mode;
+     gui_state.eigenspace_classification_mode = eigenspace_classification_mode;
+     gui_state.use_saturation = use_saturation;
+     gui_state.use_dynamic_threshold = use_dynamic;
+     gui_state.manual_threshold = manual_threshold;
+     gui_state.morph_close_size = morph_close_size;
+     gui_state.morph_open_size = morph_open_size;
+     gui_state.min_area_percent = min_area_percent;
+     gui_state.unknown_threshold = unknown_threshold;
+     gui_state.num_training_samples = database.size();
+     gui_state.num_embeddings = embedding_database.size();
+     gui_state.eigenspace_built = eigenspace_built;
+     gui_state.num_regions_detected = region_stats.size();
+     gui_state.last_classified_label = has_last_result ? last_result.label : "";
+     gui_state.last_distance = has_last_result ? last_result.distance : 0.0;
+     
+     gui.updateState(gui_state);
+     
+     cv::Mat unified_display;
+     gui.render(unified_display);
+     cv::imshow("Object Recognition System", unified_display);
  
      char key = cv::waitKey(10);
      if (key == 'q') {
        break;
      } else if (key == 't') {
        show_threshold = !show_threshold;
-       if (!show_threshold) {
-         cv::destroyWindow("Thresholded");
-       } else {
-         cv::namedWindow("Thresholded", cv::WINDOW_AUTOSIZE);
-       }
+       std::cout << "Threshold view: " << (show_threshold ? "ON" : "OFF") << std::endl;
      } else if (key == 'm') {
        show_cleaned = !show_cleaned;
-       if (!show_cleaned) {
-         cv::destroyWindow("Cleaned");
-       } else {
-         cv::namedWindow("Cleaned", cv::WINDOW_AUTOSIZE);
-       }
+       std::cout << "Cleaned view: " << (show_cleaned ? "ON" : "OFF") << std::endl;
      } else if (key == 'r') {
        show_regions = !show_regions;
-       if (!show_regions) {
-         cv::destroyWindow("Regions");
-       } else {
-         cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
-       }
+       std::cout << "Regions view: " << (show_regions ? "ON" : "OFF") << std::endl;
      } else if (key == 'o') {
        show_annotated = !show_annotated;
-       if (!show_annotated) {
-         cv::destroyWindow("Annotated");
-       } else {
-         cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
-       }
+       std::cout << "Annotated view: " << (show_annotated ? "ON" : "OFF") << std::endl;
      } else if (key == 'f') {
        show_features = !show_features;
-       if (!show_features) {
-         cv::destroyWindow("Features");
-       } else {
-         cv::namedWindow("Features", cv::WINDOW_AUTOSIZE);
-       }
+       std::cout << "Features view: " << (show_features ? "ON" : "OFF") << std::endl;
      } else if (key == 'i') {
        show_region_info = !show_region_info;
        std::cout << "Region info overlay: " << (show_region_info ? "ON" : "OFF") << std::endl;
@@ -475,13 +438,13 @@
            classification_mode = false;
          } else {
            computeStandardDeviations(database, std_devs);
-           cv::namedWindow("Baseline Classification", cv::WINDOW_AUTOSIZE);
+           show_baseline = true;
            std::cout << "Baseline classification mode: ON" << std::endl;
            std::cout << "Loaded " << count << " training samples from database" << std::endl;
            std::cout << "Unknown threshold: " << unknown_threshold << std::endl;
          }
        } else {
-         cv::destroyWindow("Baseline Classification");
+         show_baseline = false;
          std::cout << "Baseline classification mode: OFF" << std::endl;
        }
      } else if (key == 'e') {
@@ -599,22 +562,29 @@
                std::cout << "Use 'T' to train eigenspace embeddings first." << std::endl;
                eigenspace_classification_mode = false;
              } else {
-               cv::namedWindow("Eigenspace Classification", cv::WINDOW_AUTOSIZE);
+               show_eigenspace = true;
                std::cout << "Eigenspace classification: ON" << std::endl;
                std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
              }
            } else {
-             cv::namedWindow("Eigenspace Classification", cv::WINDOW_AUTOSIZE);
+             show_eigenspace = true;
              std::cout << "Eigenspace classification: ON" << std::endl;
              std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
            }
          } else {
-           cv::destroyWindow("Eigenspace Classification");
+           show_eigenspace = false;
            std::cout << "Eigenspace classification: OFF" << std::endl;
          }
        }
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
+       
+       std::string unified_filename = "unified_gui_" + timestamp + ".jpg";
+       cv::Mat unified_display;
+       gui.render(unified_display);
+       cv::imwrite(unified_filename, unified_display);
+       std::cout << "Saved unified GUI: " << unified_filename << std::endl;
+       
        std::string original_filename = "original_" + timestamp + ".jpg";
        std::string thresh_filename = "threshold_" + timestamp + ".jpg";
        std::string cleaned_filename = "cleaned_" + timestamp + ".jpg";
@@ -629,7 +599,13 @@
        cv::imwrite(annotated_filename, annotated_frame);
        cv::imwrite(features_filename, features_frame);
        
-       std::cout << "Saved 6 base frames with timestamp: " << timestamp << std::endl;
+       std::cout << "Saved individual frames:" << std::endl;
+       std::cout << "  - " << original_filename << std::endl;
+       std::cout << "  - " << thresh_filename << std::endl;
+       std::cout << "  - " << cleaned_filename << std::endl;
+       std::cout << "  - " << regions_filename << std::endl;
+       std::cout << "  - " << annotated_filename << std::endl;
+       std::cout << "  - " << features_filename << std::endl;
        
        if (classification_mode) {
          std::string baseline_filename = "baseline_" + timestamp + ".jpg";
@@ -696,14 +672,6 @@
      } else if (key == 'U') {
        unknown_threshold = std::min(5.0f, unknown_threshold + 0.1f);
        std::cout << "Unknown object threshold: " << unknown_threshold << std::endl;
-     } else if (key == 'g') {
-       show_gui = !show_gui;
-       if (!show_gui) {
-         cv::destroyWindow("Control Panel");
-       } else {
-         cv::namedWindow("Control Panel", cv::WINDOW_AUTOSIZE);
-       }
-       std::cout << "GUI Control Panel: " << (show_gui ? "ON" : "OFF") << std::endl;
      }
    }
  
