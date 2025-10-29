@@ -1,7 +1,7 @@
 /**
  * Author: Tamir Yirga
  * Date: October 2025
- * CS 5330 Computer Vision - Project 2
+ * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Object database management for storing and retrieving
  * labeled feature vectors. Uses CSV format for human-readable storage.
@@ -45,12 +45,6 @@
   * @return 0 on success
   */
  int printDatabase(const std::vector<LabeledFeature> &database);
- 
- /**
-  * Gets user input for object label via GUI dialog
-  * @return Label string entered by user
-  */
- std::string promptForLabelGUI();
  
  /**
   * Gets user input for object label via console
@@ -114,12 +108,5 @@
   * @return 0 on success, -1 on error
   */
  int clearDatabase(const std::string &filename);
- 
- /**
-  * Opens database management GUI
-  * @param filename Path to database file
-  * @return 0 on success
-  */
- int openDatabaseManagementGUI(const std::string &filename);
  
  #endif
