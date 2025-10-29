@@ -28,7 +28,7 @@
    return angle;
  }
  
-cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
+ cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
                                              const cv::Point &centroid, double angle) {
    std::vector<cv::Point> region_points;
    
@@ -70,8 +70,16 @@ cv::RotatedRect computeOrientedBoundingBox(cv::Mat &labels, int region_label,
    float width = max_x - min_x;
    float height = max_y - min_y;
    
+   // Calculate the center of the bounding box in rotated space
+   float rotated_center_x = (min_x + max_x) / 2.0f;
+   float rotated_center_y = (min_y + max_y) / 2.0f;
+   
+   // Transform the center back to original coordinates
+   float actual_center_x = centroid.x + rotated_center_x * cos_angle + rotated_center_y * sin_angle;
+   float actual_center_y = centroid.y - rotated_center_x * sin_angle + rotated_center_y * cos_angle;
+   
    cv::RotatedRect obb;
-   obb.center = cv::Point2f(centroid.x, centroid.y);
+   obb.center = cv::Point2f(actual_center_x, actual_center_y);
    obb.size = cv::Size2f(width, height);
    obb.angle = angle * 180.0 / M_PI;
    
