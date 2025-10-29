@@ -1,4 +1,4 @@
-# CS5330 Project 2 - Real-time 2D Object Recognition
+# CS5330 Project 3 - Real-time 2D Object Recognition
 # Makefile
 
 CXX = g++
@@ -8,8 +8,8 @@ BINDIR = ../bin
 
 all: objRecognition
 
-objRecognition: objRecognition.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp database.cpp recognition.cpp evaluation.cpp utilities.cpp eigenspace.cpp gui.cpp batch.cpp embedding_viz.cpp
-	$(CXX) $(CXXFLAGS) objRecognition.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp database.cpp recognition.cpp evaluation.cpp utilities.cpp eigenspace.cpp gui.cpp batch.cpp embedding_viz.cpp -o $(BINDIR)/objRecognition $(LDFLAGS)
+objRecognition: objRecognition.cpp application_controller.cpp video_processor.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp database.cpp recognition.cpp evaluation.cpp utilities.cpp eigenspace.cpp gui.cpp batch.cpp embedding_viz.cpp
+	$(CXX) $(CXXFLAGS) objRecognition.cpp application_controller.cpp video_processor.cpp threshold.cpp morphology.cpp segmentation.cpp features.cpp database.cpp recognition.cpp evaluation.cpp utilities.cpp eigenspace.cpp gui.cpp batch.cpp embedding_viz.cpp -o $(BINDIR)/objRecognition $(LDFLAGS)
 
 clean:
 	rm -f $(BINDIR)/*
