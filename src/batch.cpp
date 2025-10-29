@@ -8,6 +8,7 @@
  */
 
  #include "batch.h"
+ #include "confusion_matrix_gui.h"
  #include "threshold.h"
  #include "morphology.h"
  #include "segmentation.h"

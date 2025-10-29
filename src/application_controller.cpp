@@ -8,6 +8,7 @@
 
  #include "application_controller.h"
  #include "database_gui.h"
+ #include "confusion_matrix_gui.h"
  #include "gui.h"
  #include "embedding_viz.h"
  #include <iostream>

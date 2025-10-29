@@ -1,7 +1,7 @@
 /**
  * Author: Tamir Yirga
  * Date: October 2025
- * CS 5330 Computer Vision - Project 2
+ * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Evaluation utilities for performance testing and
  * confusion matrix generation.
@@ -13,7 +13,6 @@
  #include <string>
  #include <vector>
  #include <map>
- #include <opencv2/opencv.hpp>
  
  enum ClassifierType {
    CLASSIFIER_BASELINE = 0,
@@ -70,28 +69,6 @@
                           const std::string &classifier_name = "");
  
  /**
-  * Displays single confusion matrix in GUI
-  * @param confusion_matrix 2D confusion matrix
-  * @param labels List of object labels
-  * @param classifier_name Name of classifier
-  * @return OpenCV Mat with rendered confusion matrix
-  */
- cv::Mat renderConfusionMatrix(const std::vector<std::vector<int>> &confusion_matrix,
-                                const std::vector<std::string> &labels,
-                                const std::string &classifier_name);
- 
- /**
-  * Displays side-by-side confusion matrices for all classifiers with results
-  * @param results Vector of evaluation results
-  * @param labels List of object labels
-  * @param window_title Title for the GUI window
-  * @return 0 on success
-  */
- int displayConfusionMatrixComparison(const std::vector<EvaluationResult> &results,
-                                      const std::vector<std::string> &labels,
-                                      const std::string &window_title = "Confusion Matrix Comparison");
- 
- /**
   * Computes accuracy from confusion matrix
   * @param confusion_matrix 2D confusion matrix
   * @return Accuracy (0.0 to 1.0)
@@ -115,12 +92,6 @@
   */
  int loadEvaluationResults(const std::string &filename,
                            std::vector<EvaluationResult> &results);
- 
- /**
-  * Prompts user for ground truth label during evaluation (GUI version)
-  * @return True label entered by user
-  */
- std::string promptForTrueLabelGUI();
  
  /**
   * Prompts user for ground truth label during evaluation (console version)
