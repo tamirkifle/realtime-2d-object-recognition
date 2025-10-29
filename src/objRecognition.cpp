@@ -7,7 +7,16 @@
  * Captures video, applies thresholding, morphological filtering,
  * segmentation, feature extraction, and classification.
  * 
- * Controls:
+ * Usage:
+ *   ./objRecognition              - Real-time video mode
+ *   ./objRecognition <folder>     - Batch processing mode
+ * 
+ * Batch Mode:
+ *   <folder> should contain train/ and test/ subdirectories
+ *   Image filenames should be: <label><digits>.<ext>
+ *   Example: key01.png, scissors02.jpg
+ * 
+ * Controls (Real-time mode):
  *   'q' - Quit
  *   't' - Toggle threshold view
  *   'm' - Toggle morphology (cleaned) view
@@ -20,7 +29,7 @@
  *   'c' - Toggle classification mode (baseline)
  *   'e' - Evaluation mode (record true label for confusion matrix)
  *   'v' - Open database management GUI
- *   'x' - Generate confusion matrix from evaluation results
+ *   'x' - Generate and show confusion matrix comparison (side-by-side GUI)
  *   'b' - Build eigenspace from training database
  *   'T' - Training mode for eigenspace (save embeddings)
  *   'E' - Toggle eigenspace classification mode
@@ -49,6 +58,7 @@
  #include "recognition.h"
  #include "evaluation.h"
  #include "eigenspace.h"
+ #include "batch.h"
  
  #define DATABASE_FILE "../data/object_db.csv"
  #define EVALUATION_FILE "../data/evaluation_results.csv"
@@ -64,6 +74,24 @@
  }
  
  int main(int argc, char *argv[]) {
+   if (argc > 1) {
+     std::string folder_path = argv[1];
+     std::cout << "\n========================================" << std::endl;
+     std::cout << "  BATCH PROCESSING MODE" << std::endl;
+     std::cout << "========================================" << std::endl;
+     std::cout << "Folder: " << folder_path << std::endl;
+     
+     int status = runBatchProcessing(folder_path);
+     
+     if (status == 0) {
+       std::cout << "\nBatch processing completed successfully!" << std::endl;
+       return 0;
+     } else {
+       std::cerr << "\nBatch processing failed!" << std::endl;
+       return -1;
+     }
+   }
+   
    cv::VideoCapture *capdev;
    int camera_id = 3;
  

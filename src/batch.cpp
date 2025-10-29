@@ -1,0 +1,503 @@
+/**
+ * Author: Tamir Yirga
+ * Date: October 2025
+ * CS 5330 Computer Vision - Project 2
+ *
+ * Purpose: Implementation of batch processing for automated
+ * training and evaluation from structured image folders.
+ */
+
+ #include "batch.h"
+ #include "threshold.h"
+ #include "morphology.h"
+ #include "segmentation.h"
+ #include "features.h"
+ #include "recognition.h"
+ #include "eigenspace.h"
+ #include "gui.h"
+ #include <iostream>
+ #include <dirent.h>
+ #include <algorithm>
+ #include <set>
+ 
+ std::string extractLabelFromFilename(const std::string &filename) {
+   std::string name = filename;
+   
+   size_t dot_pos = name.find_last_of('.');
+   if (dot_pos != std::string::npos) {
+     name = name.substr(0, dot_pos);
+   }
+   
+   size_t i = name.length();
+   while (i > 0 && std::isdigit(name[i - 1])) {
+     i--;
+   }
+   
+   return name.substr(0, i);
+ }
+ 
+ int loadImagesFromDirectory(const std::string &directory_path,
+                             std::vector<BatchImage> &images) {
+   images.clear();
+   
+   DIR *dir = opendir(directory_path.c_str());
+   if (!dir) {
+     std::cerr << "Error: Cannot open directory: " << directory_path << std::endl;
+     return -1;
+   }
+   
+   struct dirent *entry;
+   while ((entry = readdir(dir)) != nullptr) {
+     std::string filename = entry->d_name;
+     
+     if (filename == "." || filename == "..") continue;
+     
+     std::string extension = "";
+     size_t dot_pos = filename.find_last_of('.');
+     if (dot_pos != std::string::npos) {
+       extension = filename.substr(dot_pos);
+       std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
+     }
+     
+     if (extension != ".png" && extension != ".jpg" && 
+         extension != ".jpeg" && extension != ".bmp") {
+       continue;
+     }
+     
+     std::string filepath = directory_path + "/" + filename;
+     cv::Mat image = cv::imread(filepath);
+     
+     if (image.empty()) {
+       std::cerr << "Warning: Could not load image: " << filepath << std::endl;
+       continue;
+     }
+     
+     BatchImage bi;
+     bi.filepath = filepath;
+     bi.filename = filename;
+     bi.label = extractLabelFromFilename(filename);
+     bi.image = image;
+     
+     images.push_back(bi);
+   }
+   
+   closedir(dir);
+   
+   std::sort(images.begin(), images.end(),
+             [](const BatchImage &a, const BatchImage &b) {
+               return a.filename < b.filename;
+             });
+   
+   return images.size();
+ }
+ 
+ int processImageForFeatures(cv::Mat &image, FeatureVector &features,
+                             bool use_saturation,
+                             int morph_close_size,
+                             int morph_open_size,
+                             float min_area_percent) {
+   cv::Mat thresholded;
+   thresholdPipeline(image, thresholded, use_saturation, -1);
+   
+   cv::Mat cleaned;
+   morphCleanup(thresholded, cleaned, morph_close_size, morph_open_size);
+   
+   cv::Mat labels, stats, centroids;
+   connectedComponents(cleaned, labels, stats, centroids);
+   
+   int total_pixels = image.rows * image.cols;
+   int min_region_area = static_cast<int>(total_pixels * min_area_percent / 100.0);
+   
+   std::vector<int> valid_labels;
+   filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+   
+   if (valid_labels.empty()) {
+     return -1;
+   }
+   
+   std::vector<RegionStats> region_stats;
+   extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
+   
+   std::sort(region_stats.begin(), region_stats.end(),
+             [](const RegionStats &a, const RegionStats &b) {
+               return a.area > b.area;
+             });
+   
+   RegionStats largest = region_stats[0];
+   
+   extractFeatures(labels, largest.label, largest.bbox, 
+                  largest.centroid, largest.area, features);
+   
+   return 0;
+ }
+ 
+ int savePreparedEmbeddingImage(cv::Mat &image, const std::string &label,
+                                const std::string &output_path,
+                                bool use_saturation,
+                                int morph_close_size,
+                                int morph_open_size,
+                                float min_area_percent) {
+   cv::Mat thresholded;
+   thresholdPipeline(image, thresholded, use_saturation, -1);
+   
+   cv::Mat cleaned;
+   morphCleanup(thresholded, cleaned, morph_close_size, morph_open_size);
+   
+   cv::Mat labels, stats, centroids;
+   connectedComponents(cleaned, labels, stats, centroids);
+   
+   int total_pixels = image.rows * image.cols;
+   int min_region_area = static_cast<int>(total_pixels * min_area_percent / 100.0);
+   
+   std::vector<int> valid_labels;
+   filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+   
+   if (valid_labels.empty()) {
+     return -1;
+   }
+   
+   std::vector<RegionStats> region_stats;
+   extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
+   
+   std::sort(region_stats.begin(), region_stats.end(),
+             [](const RegionStats &a, const RegionStats &b) {
+               return a.area > b.area;
+             });
+   
+   RegionStats largest = region_stats[0];
+   
+   cv::Moments moments = computeCentralMoments(labels, largest.label);
+   double angle = computeOrientationAngle(moments);
+   
+   float minE1, maxE1, minE2, maxE2;
+   computeProjectionExtents(labels, largest.label, largest.centroid,
+                           angle, minE1, maxE1, minE2, maxE2);
+   
+   cv::Mat embimage;
+   prepEmbeddingImage(image, embimage, largest.centroid.x,
+                     largest.centroid.y, angle,
+                     minE1, maxE1, minE2, maxE2, 0);
+   
+   std::string output_file = output_path + "/train_" + label + ".jpg";
+   cv::imwrite(output_file, embimage);
+   
+   return 0;
+ }
+ 
+ int processTrainingFolder(const std::string &train_folder_path,
+                          const std::string &output_folder_path,
+                          BatchProcessingResult &result) {
+   result.train_samples_processed = 0;
+   result.success = false;
+   
+   std::vector<BatchImage> train_images;
+   int count = loadImagesFromDirectory(train_folder_path, train_images);
+   
+   if (count <= 0) {
+     std::cerr << "Error: No training images found in " << train_folder_path << std::endl;
+     return -1;
+   }
+   
+   std::cout << "\n========== BATCH TRAINING ==========" << std::endl;
+   std::cout << "Loaded " << count << " training images" << std::endl;
+   
+   std::string database_path = output_folder_path + "/object_db.csv";
+   result.database_path = database_path;
+   
+   createDatabase(database_path);
+   
+   std::set<std::string> labels_set;
+   
+   for (auto &bi : train_images) {
+     std::cout << "Processing: " << bi.filename << " (label: " << bi.label << ")" << std::endl;
+     
+     FeatureVector features;
+     int status = processImageForFeatures(bi.image, features);
+     
+     if (status != 0) {
+       std::cerr << "  Warning: Could not extract features from " << bi.filename << std::endl;
+       continue;
+     }
+     
+     writeFeatureToDatabase(database_path, bi.label, features);
+     
+     savePreparedEmbeddingImage(bi.image, bi.label, output_folder_path);
+     
+     labels_set.insert(bi.label);
+     result.train_samples_processed++;
+   }
+   
+   for (const auto &label : labels_set) {
+     result.unique_labels.push_back(label);
+   }
+   
+   std::cout << "Processed " << result.train_samples_processed << " training samples" << std::endl;
+   std::cout << "Unique labels: " << result.unique_labels.size() << std::endl;
+   std::cout << "====================================\n" << std::endl;
+   
+   result.success = true;
+   return 0;
+ }
+ 
+ int processTestFolder(const std::string &test_folder_path,
+                      const std::string &database_path,
+                      const std::string &eigenspace_prefix,
+                      const std::string &embedding_db_path,
+                      const std::string &evaluation_path,
+                      BatchProcessingResult &result) {
+   result.test_samples_processed = 0;
+   result.evaluation_path = evaluation_path;
+   
+   std::vector<BatchImage> test_images;
+   int count = loadImagesFromDirectory(test_folder_path, test_images);
+   
+   if (count <= 0) {
+     std::cerr << "Error: No test images found in " << test_folder_path << std::endl;
+     return -1;
+   }
+   
+   std::cout << "\n========== BATCH TESTING ==========" << std::endl;
+   std::cout << "Loaded " << count << " test images" << std::endl;
+   
+   std::vector<LabeledFeature> database;
+   readDatabase(database_path, database);
+   
+   if (database.empty()) {
+     std::cerr << "Error: Database is empty!" << std::endl;
+     return -1;
+   }
+   
+   std::vector<double> std_devs;
+   computeStandardDeviations(database, std_devs);
+   
+   EigenspaceData eigenspace;
+   bool eigenspace_available = (loadEigenspace(eigenspace, eigenspace_prefix) == 0);
+   
+   std::vector<EmbeddingFeature> embedding_database;
+   if (eigenspace_available) {
+     loadEmbeddingDatabase(embedding_database, embedding_db_path);
+   }
+   
+   std::vector<EvaluationResult> evaluation_results;
+   
+   std::cout << "\nClassifier availability:" << std::endl;
+   std::cout << "  Baseline: YES (" << database.size() << " samples)" << std::endl;
+   std::cout << "  Eigenspace: " << (eigenspace_available && !embedding_database.empty() ? 
+                                     "YES" : "NO");
+   if (eigenspace_available && !embedding_database.empty()) {
+     std::cout << " (" << embedding_database.size() << " embeddings)";
+   }
+   std::cout << "\n" << std::endl;
+   
+   for (auto &bi : test_images) {
+     std::cout << "Testing: " << bi.filename << " (true label: " << bi.label << ")" << std::endl;
+     
+     FeatureVector features;
+     int status = processImageForFeatures(bi.image, features);
+     
+     if (status != 0) {
+       std::cerr << "  Warning: Could not extract features from " << bi.filename << std::endl;
+       continue;
+     }
+     
+     ClassificationResult baseline_result;
+     classifyNearestNeighbor(features, database, std_devs, baseline_result);
+     
+     std::cout << "  Baseline: " << baseline_result.label 
+               << " (d=" << baseline_result.distance << ")" << std::endl;
+     
+     recordEvaluation(evaluation_results, bi.label, baseline_result.label,
+                     baseline_result.distance, baseline_result.confidence,
+                     CLASSIFIER_BASELINE);
+     
+     if (eigenspace_available && !embedding_database.empty()) {
+       cv::Mat thresholded;
+       thresholdPipeline(bi.image, thresholded, false, -1);
+       
+       cv::Mat cleaned;
+       morphCleanup(thresholded, cleaned, 5, 3);
+       
+       cv::Mat labels, stats, centroids;
+       connectedComponents(cleaned, labels, stats, centroids);
+       
+       int total_pixels = bi.image.rows * bi.image.cols;
+       int min_region_area = static_cast<int>(total_pixels * 0.5 / 100.0);
+       
+       std::vector<int> valid_labels;
+       filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+       
+       if (!valid_labels.empty()) {
+         std::vector<RegionStats> region_stats;
+         extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
+         
+         std::sort(region_stats.begin(), region_stats.end(),
+                   [](const RegionStats &a, const RegionStats &b) {
+                     return a.area > b.area;
+                   });
+         
+         RegionStats largest = region_stats[0];
+         
+         cv::Moments moments = computeCentralMoments(labels, largest.label);
+         double angle = computeOrientationAngle(moments);
+         
+         float minE1, maxE1, minE2, maxE2;
+         computeProjectionExtents(labels, largest.label, largest.centroid,
+                                 angle, minE1, maxE1, minE2, maxE2);
+         
+         cv::Mat embimage;
+         prepEmbeddingImage(bi.image, embimage, largest.centroid.x,
+                           largest.centroid.y, angle,
+                           minE1, maxE1, minE2, maxE2, 0);
+         
+         cv::Mat image_vector;
+         prepareForEigenspace(embimage, image_vector);
+         
+         cv::Mat projection;
+         projectIntoEigenspace(image_vector, eigenspace, projection);
+         
+         std::string predicted_label;
+         double distance;
+         classifyEigenspace(projection, embedding_database, predicted_label, distance);
+         
+         double confidence = computeConfidence(distance / 100.0);
+         
+         std::cout << "  Eigenspace: " << predicted_label 
+                   << " (d=" << distance << ")" << std::endl;
+         
+         recordEvaluation(evaluation_results, bi.label, predicted_label,
+                         distance, confidence, CLASSIFIER_EIGENSPACE);
+       }
+     }
+     
+     result.test_samples_processed++;
+   }
+   
+   saveEvaluationResults(evaluation_results, evaluation_path);
+   
+   std::cout << "\nProcessed " << result.test_samples_processed << " test samples" << std::endl;
+   std::cout << "Evaluation results saved to: " << evaluation_path << std::endl;
+   std::cout << "====================================\n" << std::endl;
+   
+   return 0;
+ }
+ 
+ int runBatchProcessing(const std::string &base_folder_path) {
+   std::cout << "\n======================================" << std::endl;
+   std::cout << "  BATCH PROCESSING MODE" << std::endl;
+   std::cout << "======================================" << std::endl;
+   std::cout << "Base folder: " << base_folder_path << std::endl;
+   
+   std::string train_folder = base_folder_path + "/train";
+   std::string test_folder = base_folder_path + "/test";
+   
+   BatchProcessingResult result;
+   
+   int status = processTrainingFolder(train_folder, base_folder_path, result);
+   if (status != 0 || !result.success) {
+     showErrorDialog("Batch Processing Error",
+                    "Failed to process training folder!",
+                    "Check that train/ folder exists and contains images.");
+     return -1;
+   }
+   
+   std::string database_path = result.database_path;
+   std::string eigenspace_prefix = base_folder_path + "/eigenspace";
+   std::string embedding_db_path = base_folder_path + "/embedding_db.yml";
+   std::string evaluation_path = base_folder_path + "/evaluation_results.csv";
+   
+   std::cout << "\n========== BUILDING EIGENSPACE ==========" << std::endl;
+   
+   std::vector<cv::Mat> training_images;
+   for (const auto &label : result.unique_labels) {
+     std::string train_image = base_folder_path + "/train_" + label + ".jpg";
+     cv::Mat img = cv::imread(train_image);
+     
+     if (!img.empty()) {
+       cv::Mat img_vector;
+       prepareForEigenspace(img, img_vector);
+       training_images.push_back(img_vector);
+     }
+   }
+   
+   if (training_images.size() >= 2) {
+     EigenspaceData eigenspace;
+     buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
+     saveEigenspace(eigenspace, eigenspace_prefix);
+     
+     std::vector<EmbeddingFeature> embedding_database;
+     for (const auto &label : result.unique_labels) {
+       std::string train_image = base_folder_path + "/train_" + label + ".jpg";
+       cv::Mat img = cv::imread(train_image);
+       
+       if (!img.empty()) {
+         cv::Mat img_vector;
+         prepareForEigenspace(img, img_vector);
+         
+         cv::Mat projection;
+         projectIntoEigenspace(img_vector, eigenspace, projection);
+         
+         EmbeddingFeature ef;
+         ef.label = label;
+         ef.embedding = projection.clone();
+         embedding_database.push_back(ef);
+       }
+     }
+     
+     saveEmbeddingDatabase(embedding_database, embedding_db_path);
+     std::cout << "Eigenspace built and embeddings saved" << std::endl;
+   } else {
+     std::cout << "Skipping eigenspace (need at least 2 training images)" << std::endl;
+   }
+   
+   std::cout << "====================================\n" << std::endl;
+   
+   status = processTestFolder(test_folder, database_path, eigenspace_prefix,
+                              embedding_db_path, evaluation_path, result);
+   
+   if (status != 0) {
+     showErrorDialog("Batch Processing Error",
+                    "Failed to process test folder!",
+                    "Check that test/ folder exists and contains images.");
+     return -1;
+   }
+   
+   std::cout << "\n========== RESULTS SUMMARY ==========" << std::endl;
+   std::cout << "Training samples: " << result.train_samples_processed << std::endl;
+   std::cout << "Test samples: " << result.test_samples_processed << std::endl;
+   std::cout << "Unique labels: " << result.unique_labels.size() << std::endl;
+   std::cout << "Database: " << database_path << std::endl;
+   std::cout << "Evaluations: " << evaluation_path << std::endl;
+   std::cout << "====================================\n" << std::endl;
+   
+   std::vector<EvaluationResult> eval_results;
+   loadEvaluationResults(evaluation_path, eval_results);
+   
+   if (!eval_results.empty()) {
+     std::map<ClassifierType, int> classifier_counts;
+     for (const auto &er : eval_results) {
+       classifier_counts[er.classifier]++;
+     }
+     
+     if (classifier_counts[CLASSIFIER_BASELINE] > 0) {
+       std::vector<std::vector<int>> baseline_matrix;
+       buildConfusionMatrix(eval_results, result.unique_labels, 
+                           baseline_matrix, CLASSIFIER_BASELINE);
+       printConfusionMatrix(baseline_matrix, result.unique_labels, "BASELINE");
+     }
+     
+     if (classifier_counts[CLASSIFIER_EIGENSPACE] > 0) {
+       std::vector<std::vector<int>> eigenspace_matrix;
+       buildConfusionMatrix(eval_results, result.unique_labels, 
+                           eigenspace_matrix, CLASSIFIER_EIGENSPACE);
+       printConfusionMatrix(eigenspace_matrix, result.unique_labels, "EIGENSPACE");
+     }
+     
+     std::cout << "\nDisplaying confusion matrix comparison..." << std::endl;
+     displayConfusionMatrixComparison(eval_results, result.unique_labels, 
+                                     "Batch Processing - Confusion Matrix Comparison");
+   }
+   
+   std::cout << "\nBatch processing complete!" << std::endl;
+   
+   return 0;
+ }

@@ -22,8 +22,8 @@ bin/
 !data/train_*.jpg
 
 # Data files (keep structure, ignore generated content)
-data/object_db.csv
-data/evaluation_results.csv
+object_db.csv
+evaluation_results.csv
 data/eigenspace_*.yml
 data/embedding_db.yml
 
