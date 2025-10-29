@@ -12,11 +12,13 @@
  
  #include <string>
  #include <vector>
+ #include <map>
  #include "features.h"
  
  struct LabeledFeature {
    std::string label;
    FeatureVector features;
+   int index;
  };
  
  /**
@@ -69,5 +71,55 @@
   * @return 0 on success, -1 on error
   */
  int createDatabase(const std::string &filename);
+ 
+ /**
+  * Gets counts of samples per label
+  * @param database Vector of labeled features
+  * @param label_counts Output map of label -> count
+  * @return 0 on success
+  */
+ int getLabelCounts(const std::vector<LabeledFeature> &database,
+                    std::map<std::string, int> &label_counts);
+ 
+ /**
+  * Deletes all samples with a specific label
+  * @param filename Path to database file
+  * @param label Label to delete
+  * @return Number of samples deleted, -1 on error
+  */
+ int deleteLabelFromDatabase(const std::string &filename, const std::string &label);
+ 
+ /**
+  * Deletes a specific sample by index
+  * @param filename Path to database file
+  * @param index Zero-based index of sample to delete
+  * @return 0 on success, -1 on error
+  */
+ int deleteSampleByIndex(const std::string &filename, int index);
+ 
+ /**
+  * Renames all samples with a specific label
+  * @param filename Path to database file
+  * @param old_label Current label to rename
+  * @param new_label New label name
+  * @return Number of samples renamed, -1 on error
+  */
+ int renameLabelInDatabase(const std::string &filename, 
+                           const std::string &old_label,
+                           const std::string &new_label);
+ 
+ /**
+  * Clears entire database (keeps header)
+  * @param filename Path to database file
+  * @return 0 on success, -1 on error
+  */
+ int clearDatabase(const std::string &filename);
+ 
+ /**
+  * Opens database management GUI
+  * @param filename Path to database file
+  * @return 0 on success
+  */
+ int openDatabaseManagementGUI(const std::string &filename);
  
  #endif

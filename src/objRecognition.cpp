@@ -19,7 +19,7 @@
  *   'n' - Training mode (save labeled features to database)
  *   'c' - Toggle classification mode (baseline)
  *   'e' - Evaluation mode (record true label for confusion matrix)
- *   'v' - View database contents
+ *   'v' - Open database management GUI
  *   'x' - Generate confusion matrix from evaluation results
  *   'b' - Build eigenspace from training database
  *   'T' - Training mode for eigenspace (save embeddings)
@@ -124,7 +124,7 @@
    std::cout << "  'n' - Training mode (save labeled features)" << std::endl;
    std::cout << "  'c' - Toggle classification mode" << std::endl;
    std::cout << "  'e' - Evaluation mode (record classification result)" << std::endl;
-   std::cout << "  'v' - View database contents" << std::endl;
+   std::cout << "  'v' - Open database management GUI" << std::endl;
    std::cout << "  'x' - Generate and show confusion matrix" << std::endl;
    std::cout << "  'b' - Build eigenspace from training images" << std::endl;
    std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
@@ -394,6 +394,11 @@
            std::string train_image_file = "../data/train_" + label + "_" + getTimestamp() + ".jpg";
            cv::imwrite(train_image_file, embimage);
            std::cout << "Saved training image: " << train_image_file << std::endl;
+           
+           readDatabase(DATABASE_FILE, database);
+           if (classification_mode && !database.empty()) {
+             computeStandardDeviations(database, std_devs);
+           }
          } else {
            std::cout << "Training cancelled (empty label)." << std::endl;
          }
@@ -419,18 +424,25 @@
            std::string train_image_file = "../data/train_" + label + "_" + getTimestamp() + ".jpg";
            cv::imwrite(train_image_file, embimage);
            std::cout << "Saved training image: " << train_image_file << std::endl;
+           
+           readDatabase(DATABASE_FILE, database);
+           if (classification_mode && !database.empty()) {
+             computeStandardDeviations(database, std_devs);
+           }
          } else {
            std::cout << "Training cancelled (empty label)." << std::endl;
          }
        }
      } else if (key == 'v') {
-       std::vector<LabeledFeature> database;
-       int count = readDatabase(DATABASE_FILE, database);
-       if (count > 0) {
-         printDatabase(database);
-       } else if (count == 0) {
-         std::cout << "Database is empty. Use 'n' to add training samples." << std::endl;
+       std::cout << "\nOpening database management GUI..." << std::endl;
+       openDatabaseManagementGUI(DATABASE_FILE);
+       
+       readDatabase(DATABASE_FILE, database);
+       if (classification_mode && !database.empty()) {
+         computeStandardDeviations(database, std_devs);
        }
+       std::cout << "Database management closed. Reloaded " << database.size() 
+                 << " samples." << std::endl;
      } else if (key == 'c') {
        classification_mode = !classification_mode;
        if (classification_mode) {
@@ -455,7 +467,7 @@
          std::cout << "No classification result available!" << std::endl;
          std::cout << "Enable classification mode ('c') and ensure an object is visible." << std::endl;
        } else {
-         std::string true_label = promptForTrueLabel();
+         std::string true_label = promptForTrueLabelGUI();
          if (!true_label.empty()) {
            std::string predicted = isUnknownObject(last_result.distance, unknown_threshold) 
                                    ? "UNKNOWN" : last_result.label;
