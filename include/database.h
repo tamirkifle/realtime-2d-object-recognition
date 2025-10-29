@@ -45,7 +45,13 @@
  int printDatabase(const std::vector<LabeledFeature> &database);
  
  /**
-  * Gets user input for object label
+  * Gets user input for object label via GUI dialog
+  * @return Label string entered by user
+  */
+ std::string promptForLabelGUI();
+ 
+ /**
+  * Gets user input for object label via console
   * @return Label string entered by user
   */
  std::string promptForLabel();

@@ -38,6 +38,7 @@ baseline_*.jpg
 eigenspace_*.jpg
 frame_*.jpg
 unified_gui_*.jpg
+train_*.jpg
 
 # Keep training images for eigenspace (these should be versioned)
 # !data/train_*.jpg

@@ -81,7 +81,13 @@
                            std::vector<EvaluationResult> &results);
  
  /**
-  * Prompts user for ground truth label during evaluation
+  * Prompts user for ground truth label during evaluation (GUI version)
+  * @return True label entered by user
+  */
+ std::string promptForTrueLabelGUI();
+ 
+ /**
+  * Prompts user for ground truth label during evaluation (console version)
   * @return True label entered by user
   */
  std::string promptForTrueLabel();

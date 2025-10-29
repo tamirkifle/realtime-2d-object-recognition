@@ -373,7 +373,7 @@
                    << "). Training works best with one object at a time." << std::endl;
          std::cout << "Proceeding with the largest region..." << std::endl;
          
-         std::string label = promptForLabel();
+         std::string label = promptForLabelGUI();
          if (!label.empty()) {
            writeFeatureToDatabase(DATABASE_FILE, label, feature_vectors[0]);
            std::cout << "Saved '" << label << "' to database." << std::endl;
@@ -398,7 +398,7 @@
            std::cout << "Training cancelled (empty label)." << std::endl;
          }
        } else {
-         std::string label = promptForLabel();
+         std::string label = promptForLabelGUI();
          if (!label.empty()) {
            writeFeatureToDatabase(DATABASE_FILE, label, feature_vectors[0]);
            std::cout << "Saved '" << label << "' to database." << std::endl;
@@ -519,7 +519,7 @@
        } else if (feature_vectors.empty()) {
          std::cout << "No regions detected! Place an object in view." << std::endl;
        } else {
-         std::string label = promptForLabel();
+         std::string label = promptForLabelGUI();
          if (!label.empty() && !region_stats.empty()) {
            cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
            double angle = computeOrientationAngle(moments);
