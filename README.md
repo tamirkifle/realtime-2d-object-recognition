@@ -19,8 +19,9 @@
 Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features:
 - **Real-time video mode** with unified GUI for interactive training and classification
 - **Batch processing mode** for automated training and evaluation from image folders
-- Video thresholding to separate objects from background
-- Morphological filtering for noise reduction
+- **Custom implementations** of thresholding, Gaussian blur, and morphological operations (no OpenCV morphology functions)
+- Video thresholding with ISODATA algorithm (custom k-means implementation)
+- Custom morphological filtering (erosion, dilation, opening, closing from scratch)
 - Connected components analysis for segmentation
 - Feature extraction (moments, bounding boxes, shape descriptors)
 - Dual classification systems:
@@ -30,6 +31,7 @@ Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features:
 - **Visual input dialogs** for fully GUI-based workflow
 - **Database management GUI** for viewing, deleting, and renaming samples
 - **Side-by-side confusion matrix comparison** with screenshot capability
+- **2D embedding visualization** for eigenspace analysis
 - **GUI error dialogs** for user-friendly error reporting
 - **4-way rotation augmentation** for robust eigenspace learning
 - **Background removal** for clean eigenspace embeddings
@@ -137,6 +139,7 @@ make
 - `v` - Open database management GUI
 - `e` - Record evaluation result
 - `x` - Show confusion matrix comparison (side-by-side)
+- `z` - **Visualize embeddings in 2D space** (PCA projection of eigenspace embeddings)
 
 ### Views
 - `t` - Toggle threshold view
@@ -220,12 +223,15 @@ The `prepEmbeddingImage()` function in `src/utilities.cpp` is based on code by B
 ## Status
 
 **All 9 tasks completed** with professional extensions:
-- ✅ Dynamic thresholding (ISODATA)
-- ✅ Morphological cleanup
+- ✅ Dynamic thresholding (ISODATA with custom k-means implementation)
+- ✅ Custom Gaussian blur (separable filter)
+- ✅ Custom morphological operations (erosion, dilation, opening, closing)
+- ✅ Custom BGR to grayscale and HSV conversions
 - ✅ Connected components segmentation
 - ✅ 7 rotation/scale/translation invariant features
 - ✅ Nearest-neighbor classification
-- ✅ Eigenspace one-shot learning
+- ✅ Eigenspace classification with PCA
+- ✅ 2D embedding visualization
 - ✅ Confusion matrix with side-by-side comparison
 - ✅ Unified GUI with visual dialogs
 - ✅ Database management

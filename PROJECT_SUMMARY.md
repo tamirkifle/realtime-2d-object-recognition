@@ -7,14 +7,17 @@ A professional real-time 2D object recognition system with dual classification m
 ## ✅ All 9 Tasks Completed
 
 ### Task 1: Thresholding ✓
-- Dynamic ISODATA algorithm (k-means with k=2)
-- Gaussian blur preprocessing
+- Custom ISODATA algorithm (k-means with k=2 implemented from scratch)
+- Custom Gaussian blur preprocessing (separable filter)
+- Custom BGR to grayscale conversion
 - Saturation enhancement for colored objects
 - Real-time adjustable parameters
 
 ### Task 2: Morphological Filtering ✓
-- Closing operation (fill holes, kernel size 5)
-- Opening operation (remove noise, kernel size 3)
+- **Custom erosion implementation** (no OpenCV morphology)
+- **Custom dilation implementation** (no OpenCV morphology)
+- **Custom opening** (erosion then dilation)
+- **Custom closing** (dilation then erosion)
 - Interactive parameter adjustment
 - Clean binary region output
 
@@ -26,7 +29,7 @@ A professional real-time 2D object recognition system with dual classification m
 
 ### Task 4: Feature Extraction ✓
 - Axis of least central moment
-- Oriented bounding box (moment-based, not minAreaRect)
+- Oriented bounding box (moment-based with proper center calculation)
 - 7 rotation/scale/translation invariant features:
   1. Percent filled (oriented bbox)
   2. Aspect ratio
@@ -118,6 +121,24 @@ A professional real-time 2D object recognition system with dual classification m
 - Switch between camera and static
 - Perfect for debugging
 
+### 7. 2D Embedding Visualization ⭐
+- Projects 20D eigenspace embeddings to 2D
+- Color-coded scatter plot by label
+- Shows clustering quality
+- Accessible via 'z' key
+- Press 'S' to save plot
+- Helps visualize eigenspace separation
+- Perfect for reports and presentations
+
+### 8. Custom Algorithm Implementations
+- **Custom Gaussian blur** (separable 1D filters)
+- **Custom morphological operations** (erosion, dilation, opening, closing)
+- **Custom binary thresholding** (pixel-by-pixel)
+- **Custom k-means** for ISODATA threshold
+- **Custom color space conversions** (BGR→Gray, BGR→HSV)
+- All implemented from scratch without OpenCV convenience functions
+- Demonstrates understanding of underlying algorithms
+
 ## 🔬 Technical Innovations
 
 ### Eigenspace Enhancements
@@ -208,13 +229,33 @@ A professional real-time 2D object recognition system with dual classification m
 
 ## 📈 Development Statistics
 
-**Total Lines of Code:** ~4,000+
-**Modules:** 12 (threshold, morphology, segmentation, features, database, recognition, evaluation, eigenspace, utilities, gui, batch, main)
+**Total Lines of Code:** ~4,500+
+**Modules:** 13 (threshold, morphology, segmentation, features, database, recognition, evaluation, eigenspace, utilities, gui, batch, embedding_viz, main)
 **Documentation Files:** 7
 **Classification Methods:** 2 (baseline + eigenspace)
 **Operating Modes:** 2 (real-time + batch)
 **Display Interface:** 1 unified window + dialogs
 **Batch Features:** Augmentation, background removal, automation
+**Custom Implementations:** 8 algorithms from scratch
+
+**Custom Algorithm Implementations:**
+1. Gaussian blur (separable filter with 1D kernels)
+2. Morphological erosion (custom kernel scanning)
+3. Morphological dilation (custom kernel scanning)
+4. Morphological opening (custom erosion + dilation)
+5. Morphological closing (custom dilation + erosion)
+6. Binary thresholding (pixel-by-pixel comparison)
+7. K-means clustering (ISODATA for dynamic threshold)
+8. Color space conversions (BGR→Grayscale, BGR→HSV)
+
+**No OpenCV convenience functions used for:**
+- ❌ cv::GaussianBlur → ✅ Custom separable filter
+- ❌ cv::erode → ✅ Custom erosion
+- ❌ cv::dilate → ✅ Custom dilation
+- ❌ cv::morphologyEx → ✅ Custom opening/closing
+- ❌ cv::threshold → ✅ Custom thresholding
+- ❌ cv::kmeans → ✅ Custom k-means
+- ❌ cv::cvtColor → ✅ Custom conversions
 
 ## 🏆 Final Status
 
@@ -224,10 +265,12 @@ A professional real-time 2D object recognition system with dual classification m
 **GUI Extensions:** 100% ✅  
 **Batch Processing:** 100% ✅  
 **Data Augmentation:** 100% ✅  
+**Custom Implementations:** 100% ✅  
+**Visualization Tools:** 100% ✅  
 **Error Handling:** 100% ✅  
 **Report Ready:** 100% ✅  
 
-**All 9 required tasks + 6 major extensions complete and ready for submission!**
+**All 9 required tasks + 8 major extensions complete and ready for submission!**
 # Project 2: Real-Time Object Recognition - Complete Summary
 
 ## 🎯 Project Overview

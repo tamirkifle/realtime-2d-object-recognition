@@ -41,6 +41,7 @@ Folder must contain train/ and test/ subdirectories.
 | `E` | Enable eigenspace | No | ORANGE labels in cell 8 |
 | `v` | Database manager | No | Opens management GUI |
 | `x` | Confusion matrix | No | Side-by-side comparison |
+| `z` | Embedding viz | No | 2D PCA projection plot |
 | `l` | Load image | ✅ Yes | Test static image |
 
 ## Workflow (4 Steps - Real-Time Mode)
@@ -339,6 +340,20 @@ image_db/
 - Eigenspace learns all orientations
 - 95-100% accuracy
 
+**Background Removal:**
+- Segments object from background
+- Replaces background with white (255)
+- Clean embeddings without noise
+- Better eigenspace learning
+
+**Custom Implementations:**
+- Gaussian blur (separable filter)
+- Morphological operations (erosion, dilation, opening, closing)
+- Binary thresholding
+- K-means clustering (ISODATA)
+- BGR to grayscale/HSV conversion
+- All implemented from scratch without OpenCV morphology functions
+
 **Automatic Processing:**
 - ✅ Extracts labels from filenames
 - ✅ Trains baseline with features
@@ -349,6 +364,37 @@ image_db/
 - ✅ Tests both classifiers
 - ✅ Generates confusion matrices
 - ✅ Displays GUI comparison
+
+## 2D Embedding Visualization (z key)
+
+Visualizes eigenspace embeddings in 2D using PCA:
+
+```
+┌────────────────────────────────────┐
+│ Eigenspace Embeddings - 2D         │
+│                                    │
+│  Second PC                         │
+│   ▲                                │
+│   │    ● compass                   │
+│   │  ●●  cookie                    │
+│   │    ●                           │
+│   │      ●● key                    │
+│   │        ●                       │
+│   └──────────────► First PC        │
+│                                    │
+│  Legend:                           │
+│  ● compass   ● cookie   ● key      │
+│                                    │
+│  Press 'S' to save screenshot      │
+└────────────────────────────────────┘
+```
+
+**Features:**
+- Projects 20D embeddings to 2D for visualization
+- Color-coded by label
+- Shows clustering quality
+- Press 'S' to save plot
+- Helps understand eigenspace separation
 
 ## Status Panel (Right Column - Real-Time)
 

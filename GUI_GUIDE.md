@@ -467,6 +467,7 @@ Success confirmations and notifications:
 **Analysis:**
 - `e` - Record evaluation (opens dialog)
 - `x` - Show confusion matrix comparison
+- `z` - Visualize embeddings in 2D
 - `p` - Print features to console
 
 **Parameters:**
@@ -476,6 +477,51 @@ Success confirmations and notifications:
 - `s` - Save frames
 - `l` - Load static image
 - `q` - Quit
+
+## 2D Embedding Visualization ('z' key)
+
+Visualizes eigenspace embeddings in 2D space using PCA projection:
+
+```
+┌──────────────────────────────────────┐
+│ Eigenspace Embeddings - 2D Projection│
+│                                      │
+│  Second PC                           │
+│   ▲                                  │
+│   │    ● ● compass                   │
+│   │  ● ●  cookie                     │
+│   │        ●                         │
+│   │      ● ● ● key                   │
+│   │          ●                       │
+│   └────────────────► First PC        │
+│                                      │
+│  Legend:                             │
+│  ● compass  ● cookie  ● key          │
+│  ● pen      ● scissors               │
+│                                      │
+│  Press 'S' to save | ESC to close    │
+└──────────────────────────────────────┘
+```
+
+**Features:**
+- Projects high-dimensional (20D) embeddings to 2D for visualization
+- Each point = one embedding
+- Color-coded by object label
+- Shows how well objects cluster in eigenspace
+- Helps diagnose classification issues
+- Press 'S' to save plot as image
+
+**Use cases:**
+- Verify eigenspace separation
+- Identify confused object pairs (close in 2D space)
+- Validate training quality
+- Generate report figures
+- Understand why classifications succeed/fail
+
+**Requirements:**
+- Must have embeddings (press 'T' to train first)
+- Loads from embedding_db.yml
+- Minimum 2 embeddings needed
 
 ## Static Image Loading ('l' key)
 

@@ -8,13 +8,13 @@
 
 ## Development Statistics
 
-**Lines of Code:** ~4,000+
-- C++ implementation: ~3,500 lines
+**Lines of Code:** ~4,500+
+- C++ implementation: ~4,000 lines
 - Headers: ~500 lines
 
-**Modules:** 12
-1. threshold (thresholding algorithms)
-2. morphology (morphological filtering)
+**Modules:** 13
+1. threshold (custom thresholding, blur, k-means, color conversions)
+2. morphology (custom morphological operations)
 3. segmentation (connected components)
 4. features (moment-based feature extraction)
 5. database (CSV storage + management GUI)
@@ -24,7 +24,8 @@
 9. utilities (Bruce Maxwell's code, modified)
 10. gui (unified interface + error dialogs)
 11. batch (automated processing + augmentation)
-12. objRecognition (main program)
+12. embedding_viz (2D eigenspace visualization)
+13. objRecognition (main program)
 
 **Documentation:** 7 files
 1. README.md (overview and quick start)
@@ -36,12 +37,15 @@
 7. COMMIT_HISTORY.md (this file)
 
 **Features Implemented:**
-- Dynamic thresholding (ISODATA)
-- Morphological cleanup (closing + opening)
+- Custom dynamic thresholding (ISODATA with k-means)
+- Custom Gaussian blur (separable filter)
+- Custom morphological operations (erosion, dilation, opening, closing)
+- Custom color space conversions (BGR→Gray, BGR→HSV)
 - Connected components with stable colors
 - 7 rotation/scale/translation invariant features
 - Nearest-neighbor classification (scaled Euclidean)
 - Eigenspace classification (PCA with 20 components)
+- 2D embedding visualization
 - Confusion matrix with side-by-side comparison
 - Unified GUI with visual dialogs
 - Database management (view, delete, rename, clear)
@@ -87,17 +91,21 @@
 2. **Centroid tracking for colors** - Prevents region map flickering
 3. **Oriented bbox for percent filled** - Ensures rotation invariance
 4. **Moment-based OBB** - Consistent with embedding preparation angle
-5. **Unified grid** - Professional single-window interface
-6. **Visual dialogs** - No console interaction needed
-7. **Two-column panel** - Better information density
-8. **GUI error dialogs** - User-friendly error handling
-9. **Database manager** - Easy data management
-10. **Side-by-side matrices** - Better method comparison
-11. **Batch processing** - Automated evaluation
-12. **4-way augmentation** - Handles orientation ambiguity
-13. **Background removal** - Clean eigenspace learning
-14. **Aspect-preserving resize** - No object distortion
-15. **+theta rotation** - Correct for OpenCV Y-down coordinates
+5. **Proper OBB center calculation** - Transforms rotated center back to original coordinates
+6. **Unified grid** - Professional single-window interface
+7. **Visual dialogs** - No console interaction needed
+8. **Two-column panel** - Better information density
+9. **GUI error dialogs** - User-friendly error handling
+10. **Database manager** - Easy data management
+11. **Side-by-side matrices** - Better method comparison
+12. **Batch processing** - Automated evaluation
+13. **4-way augmentation** - Handles orientation ambiguity
+14. **Background removal** - Clean eigenspace learning
+15. **Aspect-preserving resize** - No object distortion
+16. **+theta rotation** - Correct for OpenCV Y-down coordinates
+17. **Custom implementations** - Deep algorithm understanding
+18. **Separable Gaussian filter** - Efficient O(n) instead of O(n²)
+19. **2D visualization** - Eigenspace analysis and validation
 
 ## Attribution
 
