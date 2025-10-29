@@ -322,3 +322,82 @@
    cv::putText(panel, label, cv::Point(28, y),
                cv::FONT_HERSHEY_SIMPLEX, 0.38, cv::Scalar(220, 220, 220), 1);
  }
+ 
+ void showErrorDialog(const std::string &title, 
+                      const std::string &message,
+                      const std::string &details) {
+   int dialog_width = 500;
+   int dialog_height = details.empty() ? 200 : 250;
+   
+   cv::Mat dialog(dialog_height, dialog_width, CV_8UC3, cv::Scalar(50, 50, 50));
+   
+   cv::putText(dialog, title, cv::Point(20, 40),
+               cv::FONT_HERSHEY_SIMPLEX, 0.8, cv::Scalar(100, 100, 255), 2);
+   
+   int y = 80;
+   std::istringstream iss(message);
+   std::string line;
+   while (std::getline(iss, line)) {
+     cv::putText(dialog, line, cv::Point(20, y),
+                 cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
+     y += 25;
+   }
+   
+   if (!details.empty()) {
+     y += 10;
+     cv::putText(dialog, details, cv::Point(20, y),
+                 cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(200, 200, 200), 1);
+     y += 25;
+   }
+   
+   int button_y = dialog_height - 50;
+   cv::rectangle(dialog, cv::Point(dialog_width / 2 - 50, button_y),
+                 cv::Point(dialog_width / 2 + 50, button_y + 35),
+                 cv::Scalar(80, 80, 100), -1);
+   cv::rectangle(dialog, cv::Point(dialog_width / 2 - 50, button_y),
+                 cv::Point(dialog_width / 2 + 50, button_y + 35),
+                 cv::Scalar(150, 150, 150), 2);
+   
+   cv::putText(dialog, "OK", cv::Point(dialog_width / 2 - 15, button_y + 23),
+               cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 2);
+   
+   cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
+   cv::imshow(title, dialog);
+   cv::waitKey(0);
+   cv::destroyWindow(title);
+ }
+ 
+ void showInfoDialog(const std::string &title, const std::string &message) {
+   int dialog_width = 500;
+   int dialog_height = 180;
+   
+   cv::Mat dialog(dialog_height, dialog_width, CV_8UC3, cv::Scalar(50, 50, 50));
+   
+   cv::putText(dialog, title, cv::Point(20, 40),
+               cv::FONT_HERSHEY_SIMPLEX, 0.8, cv::Scalar(100, 200, 255), 2);
+   
+   int y = 80;
+   std::istringstream iss(message);
+   std::string line;
+   while (std::getline(iss, line)) {
+     cv::putText(dialog, line, cv::Point(20, y),
+                 cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
+     y += 25;
+   }
+   
+   int button_y = dialog_height - 50;
+   cv::rectangle(dialog, cv::Point(dialog_width / 2 - 50, button_y),
+                 cv::Point(dialog_width / 2 + 50, button_y + 35),
+                 cv::Scalar(80, 100, 80), -1);
+   cv::rectangle(dialog, cv::Point(dialog_width / 2 - 50, button_y),
+                 cv::Point(dialog_width / 2 + 50, button_y + 35),
+                 cv::Scalar(150, 150, 150), 2);
+   
+   cv::putText(dialog, "OK", cv::Point(dialog_width / 2 - 15, button_y + 23),
+               cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 2);
+   
+   cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
+   cv::imshow(title, dialog);
+   cv::waitKey(0);
+   cv::destroyWindow(title);
+ }

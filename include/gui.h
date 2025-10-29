@@ -85,4 +85,21 @@
                        const std::string &description, int y);
  };
  
+ /**
+  * Displays error message in GUI dialog
+  * @param title Error dialog title
+  * @param message Error message to display
+  * @param details Additional details (optional)
+  */
+ void showErrorDialog(const std::string &title, 
+                      const std::string &message,
+                      const std::string &details = "");
+ 
+ /**
+  * Displays info message in GUI dialog
+  * @param title Info dialog title
+  * @param message Info message to display
+  */
+ void showInfoDialog(const std::string &title, const std::string &message);
+ 
  #endif

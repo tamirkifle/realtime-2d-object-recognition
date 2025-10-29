@@ -374,11 +374,12 @@
        std::cout << "====================================\n" << std::endl;
      } else if (key == 'n') {
        if (feature_vectors.empty()) {
-         std::cout << "No regions detected! Place an object in view." << std::endl;
+         showErrorDialog("Training Error", 
+                        "No regions detected!",
+                        "Place an object in view and try again.");
        } else if (feature_vectors.size() > 1) {
-         std::cout << "Multiple regions detected (" << feature_vectors.size() 
-                   << "). Training works best with one object at a time." << std::endl;
-         std::cout << "Proceeding with the largest region..." << std::endl;
+         showInfoDialog("Multiple Regions", 
+                       "Multiple regions detected. Using largest region.");
          
          std::string label = promptForLabelGUI();
          if (!label.empty()) {
@@ -406,8 +407,6 @@
            if (classification_mode && !database.empty()) {
              computeStandardDeviations(database, std_devs);
            }
-         } else {
-           std::cout << "Training cancelled (empty label)." << std::endl;
          }
        } else {
          std::string label = promptForLabelGUI();
@@ -436,8 +435,6 @@
            if (classification_mode && !database.empty()) {
              computeStandardDeviations(database, std_devs);
            }
-         } else {
-           std::cout << "Training cancelled (empty label)." << std::endl;
          }
        }
      } else if (key == 'v') {
@@ -455,8 +452,9 @@
        if (classification_mode) {
          int count = readDatabase(DATABASE_FILE, database);
          if (count <= 0) {
-           std::cout << "Cannot enable classification mode: database is empty!" << std::endl;
-           std::cout << "Use 'n' to train objects first." << std::endl;
+           showErrorDialog("Classification Error",
+                          "Database is empty!",
+                          "Use 'n' key to train objects first.");
            classification_mode = false;
          } else {
            computeStandardDeviations(database, std_devs);
@@ -471,8 +469,9 @@
        }
      } else if (key == 'e') {
        if (!has_last_result) {
-         std::cout << "No classification result available!" << std::endl;
-         std::cout << "Enable classification mode ('c' or 'E') and ensure an object is visible." << std::endl;
+         showErrorDialog("Evaluation Error",
+                        "No classification result available!",
+                        "Enable classification ('c' or 'E') and ensure object is visible.");
        } else {
          std::string true_label = promptForTrueLabelGUI();
          if (!true_label.empty()) {
@@ -503,8 +502,9 @@
        if (evaluation_results.empty()) {
          int count = loadEvaluationResults(EVALUATION_FILE, evaluation_results);
          if (count <= 0) {
-           std::cout << "No evaluation results found!" << std::endl;
-           std::cout << "Use 'e' key to record classification results first." << std::endl;
+           showErrorDialog("Evaluation Results Not Found",
+                          "No evaluation results available!",
+                          "Use 'e' key to record classification results first.");
          }
        }
        
@@ -535,8 +535,9 @@
      } else if (key == 'b') {
        int count = readDatabase(DATABASE_FILE, database);
        if (count <= 0) {
-         std::cout << "Cannot build eigenspace: no training data!" << std::endl;
-         std::cout << "Use 'n' to train objects first." << std::endl;
+         showErrorDialog("Eigenspace Build Error",
+                        "No training data available!",
+                        "Use 'n' key to train objects first.");
        } else {
          std::cout << "\nBuilding eigenspace from " << count << " training samples..." << std::endl;
          
@@ -553,21 +554,27 @@
          }
          
          if (training_images.size() < 2) {
-           std::cout << "Error: Need at least 2 training images!" << std::endl;
-           std::cout << "Make sure to save training images with 's' key during training." << std::endl;
+           showErrorDialog("Eigenspace Build Error",
+                          "Need at least 2 training images!",
+                          "Train more objects with 'n' key.");
          } else {
            buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
            saveEigenspace(eigenspace, EIGENSPACE_PREFIX);
            eigenspace_built = true;
+           showInfoDialog("Eigenspace Built",
+                         "Eigenspace created successfully!");
            std::cout << "Eigenspace built successfully!" << std::endl;
          }
        }
      } else if (key == 'T') {
        if (!eigenspace_built) {
-         std::cout << "Cannot train eigenspace: eigenspace not built!" << std::endl;
-         std::cout << "Press 'b' to build eigenspace first." << std::endl;
+         showErrorDialog("Eigenspace Training Error",
+                        "Eigenspace not built yet!",
+                        "Press 'b' to build eigenspace first.");
        } else if (feature_vectors.empty()) {
-         std::cout << "No regions detected! Place an object in view." << std::endl;
+         showErrorDialog("Eigenspace Training Error",
+                        "No regions detected!",
+                        "Place an object in view and try again.");
        } else {
          std::string label = promptForLabelGUI();
          if (!label.empty() && !region_stats.empty()) {
@@ -602,8 +609,9 @@
        }
      } else if (key == 'E') {
        if (!eigenspace_built) {
-         std::cout << "Cannot enable eigenspace classification: eigenspace not built!" << std::endl;
-         std::cout << "Press 'b' to build eigenspace first." << std::endl;
+         showErrorDialog("Eigenspace Classification Error",
+                        "Eigenspace not built yet!",
+                        "Press 'b' to build eigenspace first.");
        } else {
          eigenspace_classification_mode = !eigenspace_classification_mode;
          
@@ -611,8 +619,9 @@
            if (embedding_database.empty()) {
              loadEmbeddingDatabase(embedding_database, EMBEDDING_DB_FILE);
              if (embedding_database.empty()) {
-               std::cout << "Cannot enable eigenspace classification: no embeddings!" << std::endl;
-               std::cout << "Use 'T' to train eigenspace embeddings first." << std::endl;
+               showErrorDialog("Eigenspace Classification Error",
+                              "No embeddings in database!",
+                              "Use 'T' key to train eigenspace embeddings first.");
                eigenspace_classification_mode = false;
              } else {
                show_eigenspace = true;
