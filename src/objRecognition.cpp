@@ -59,7 +59,8 @@
  #include "evaluation.h"
  #include "eigenspace.h"
  #include "batch.h"
- 
+ #include "embedding_viz.h"
+
  #define DATABASE_FILE "../data/object_db.csv"
  #define EVALUATION_FILE "../data/evaluation_results.csv"
  #define EIGENSPACE_PREFIX "../data/eigenspace"
@@ -165,6 +166,7 @@
    std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
+   std::cout << "  'z' - Visualize embeddings in 2D space" << std::endl;
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
    std::cout << "  '['/']' - Adjust closing size (fill holes)" << std::endl;
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
@@ -942,7 +944,28 @@
        if (!show_embedding_debug) {
          cv::destroyWindow("Prepared Embeddings (Debug)");
        }
-     }
+      } else if (key == 'z') {
+        // Visualize embeddings in 2D
+        if (embedding_database.empty()) {
+          int count = loadEmbeddingDatabase(embedding_database, EMBEDDING_DB_FILE);
+          if (count <= 0) {
+            showErrorDialog("Visualization Error",
+                           "No embeddings found!",
+                           "Train eigenspace embeddings with 'T' key first.");
+          }
+        }
+        
+        if (!embedding_database.empty()) {
+          std::cout << "\n========== 2D EMBEDDING VISUALIZATION ==========" << std::endl;
+          std::cout << "Projecting " << embedding_database.size() 
+                    << " embeddings to 2D space..." << std::endl;
+          
+          visualizeEmbeddings2D(embedding_database, "Embedding Space - 2D Projection");
+          
+          std::cout << "Visualization closed." << std::endl;
+          std::cout << "================================================\n" << std::endl;
+        }
+      }      
    }
  
    delete capdev;
