@@ -17,10 +17,13 @@
  *   'i' - Toggle region info on annotated view
  *   'p' - Print feature vectors for all regions
  *   'n' - Training mode (save labeled features to database)
- *   'c' - Toggle classification mode
+ *   'c' - Toggle classification mode (baseline)
  *   'e' - Evaluation mode (record true label for confusion matrix)
  *   'v' - View database contents
  *   'x' - Generate confusion matrix from evaluation results
+ *   'b' - Build eigenspace from training database
+ *   'T' - Training mode for eigenspace (save embeddings)
+ *   'E' - Toggle eigenspace classification mode
  *   's' - Save current frame (all views)
  *   'a' - Toggle saturation enhancement
  *   '+/-' - Adjust manual threshold
@@ -44,9 +47,12 @@
  #include "database.h"
  #include "recognition.h"
  #include "evaluation.h"
+ #include "eigenspace.h"
  
  #define DATABASE_FILE "../data/object_db.csv"
  #define EVALUATION_FILE "../data/evaluation_results.csv"
+ #define EIGENSPACE_PREFIX "../data/eigenspace"
+ #define EMBEDDING_DB_FILE "../data/embedding_db.yml"
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -99,6 +105,11 @@
    std::vector<EvaluationResult> evaluation_results;
    ClassificationResult last_result;
    bool has_last_result = false;
+   
+   EigenspaceData eigenspace;
+   std::vector<EmbeddingFeature> embedding_database;
+   bool eigenspace_built = false;
+   bool eigenspace_classification_mode = false;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -115,6 +126,9 @@
    std::cout << "  'e' - Evaluation mode (record classification result)" << std::endl;
    std::cout << "  'v' - View database contents" << std::endl;
    std::cout << "  'x' - Generate and show confusion matrix" << std::endl;
+   std::cout << "  'b' - Build eigenspace from training images" << std::endl;
+   std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
+   std::cout << "  'E' - Toggle eigenspace classification mode" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
@@ -211,11 +225,11 @@
            }
            
            std::ostringstream oss;
-           oss << label_text << " (d=" << std::fixed << std::setprecision(2) 
-               << result.distance << ", " << static_cast<int>(result.confidence * 100) << "%)";
+           oss << "Base: " << label_text << " (d=" << std::fixed << std::setprecision(2) 
+               << result.distance << ")";
            label_text = oss.str();
            
-           cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
+           cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 30);
            
            cv::putText(annotated_frame, label_text, text_pos, 
                        cv::FONT_HERSHEY_SIMPLEX, 0.6, 
@@ -224,6 +238,48 @@
                        cv::FONT_HERSHEY_SIMPLEX, 0.6, 
                        color, 2);
          }
+       }
+     }
+     
+     if (eigenspace_classification_mode && eigenspace_built && !region_stats.empty() && 
+         !embedding_database.empty()) {
+       for (size_t i = 0; i < region_stats.size(); i++) {
+         cv::Moments moments = computeCentralMoments(labels, region_stats[i].label);
+         double angle = computeOrientationAngle(moments);
+         
+         float minE1, maxE1, minE2, maxE2;
+         computeProjectionExtents(labels, region_stats[i].label, region_stats[i].centroid,
+                                 angle, minE1, maxE1, minE2, maxE2);
+         
+         cv::Mat embimage;
+         prepEmbeddingImage(frame, embimage, region_stats[i].centroid.x, 
+                           region_stats[i].centroid.y, angle,
+                           minE1, maxE1, minE2, maxE2, 0);
+         
+         cv::Mat image_vector;
+         prepareForEigenspace(embimage, image_vector);
+         
+         cv::Mat projection;
+         projectIntoEigenspace(image_vector, eigenspace, projection);
+         
+         std::string predicted_label;
+         double distance;
+         classifyEigenspace(projection, embedding_database, predicted_label, distance);
+         
+         std::ostringstream oss;
+         oss << "Eigen: " << predicted_label << " (d=" << std::fixed << std::setprecision(0) 
+             << distance << ")";
+         std::string label_text = oss.str();
+         
+         cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
+         cv::Scalar color(255, 128, 0);
+         
+         cv::putText(annotated_frame, label_text, text_pos, 
+                     cv::FONT_HERSHEY_SIMPLEX, 0.6, 
+                     cv::Scalar(0, 0, 0), 3);
+         cv::putText(annotated_frame, label_text, text_pos, 
+                     cv::FONT_HERSHEY_SIMPLEX, 0.6, 
+                     color, 2);
        }
      }
  
@@ -312,6 +368,22 @@
            writeFeatureToDatabase(DATABASE_FILE, label, feature_vectors[0]);
            std::cout << "Saved '" << label << "' to database." << std::endl;
            printFeatureVector(feature_vectors[0], label);
+           
+           cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
+           double angle = computeOrientationAngle(moments);
+           
+           float minE1, maxE1, minE2, maxE2;
+           computeProjectionExtents(labels, region_stats[0].label, region_stats[0].centroid,
+                                   angle, minE1, maxE1, minE2, maxE2);
+           
+           cv::Mat embimage;
+           prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
+                             region_stats[0].centroid.y, angle,
+                             minE1, maxE1, minE2, maxE2, 0);
+           
+           std::string train_image_file = "../data/train_" + label + "_" + getTimestamp() + ".jpg";
+           cv::imwrite(train_image_file, embimage);
+           std::cout << "Saved training image: " << train_image_file << std::endl;
          } else {
            std::cout << "Training cancelled (empty label)." << std::endl;
          }
@@ -321,6 +393,22 @@
            writeFeatureToDatabase(DATABASE_FILE, label, feature_vectors[0]);
            std::cout << "Saved '" << label << "' to database." << std::endl;
            printFeatureVector(feature_vectors[0], label);
+           
+           cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
+           double angle = computeOrientationAngle(moments);
+           
+           float minE1, maxE1, minE2, maxE2;
+           computeProjectionExtents(labels, region_stats[0].label, region_stats[0].centroid,
+                                   angle, minE1, maxE1, minE2, maxE2);
+           
+           cv::Mat embimage;
+           prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
+                             region_stats[0].centroid.y, angle,
+                             minE1, maxE1, minE2, maxE2, 0);
+           
+           std::string train_image_file = "../data/train_" + label + "_" + getTimestamp() + ".jpg";
+           cv::imwrite(train_image_file, embimage);
+           std::cout << "Saved training image: " << train_image_file << std::endl;
          } else {
            std::cout << "Training cancelled (empty label)." << std::endl;
          }
@@ -381,6 +469,97 @@
          std::vector<std::vector<int>> confusion_matrix;
          buildConfusionMatrix(evaluation_results, labels, confusion_matrix);
          printConfusionMatrix(confusion_matrix, labels);
+       }
+     } else if (key == 'b') {
+       int count = readDatabase(DATABASE_FILE, database);
+       if (count <= 0) {
+         std::cout << "Cannot build eigenspace: no training data!" << std::endl;
+         std::cout << "Use 'n' to train objects first." << std::endl;
+       } else {
+         std::cout << "\nBuilding eigenspace from " << count << " training samples..." << std::endl;
+         
+         std::vector<cv::Mat> training_images;
+         
+         for (const auto &lf : database) {
+           std::string image_file = "../data/train_" + lf.label + ".jpg";
+           cv::Mat img = cv::imread(image_file);
+           if (!img.empty()) {
+             cv::Mat img_vector;
+             prepareForEigenspace(img, img_vector);
+             training_images.push_back(img_vector);
+           }
+         }
+         
+         if (training_images.size() < 2) {
+           std::cout << "Error: Need at least 2 training images!" << std::endl;
+           std::cout << "Make sure to save training images with 's' key during training." << std::endl;
+         } else {
+           buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
+           saveEigenspace(eigenspace, EIGENSPACE_PREFIX);
+           eigenspace_built = true;
+           std::cout << "Eigenspace built successfully!" << std::endl;
+         }
+       }
+     } else if (key == 'T') {
+       if (!eigenspace_built) {
+         std::cout << "Cannot train eigenspace: eigenspace not built!" << std::endl;
+         std::cout << "Press 'b' to build eigenspace first." << std::endl;
+       } else if (feature_vectors.empty()) {
+         std::cout << "No regions detected! Place an object in view." << std::endl;
+       } else {
+         std::string label = promptForLabel();
+         if (!label.empty() && !region_stats.empty()) {
+           cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
+           double angle = computeOrientationAngle(moments);
+           
+           float minE1, maxE1, minE2, maxE2;
+           computeProjectionExtents(labels, region_stats[0].label, region_stats[0].centroid,
+                                   angle, minE1, maxE1, minE2, maxE2);
+           
+           cv::Mat embimage;
+           prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
+                             region_stats[0].centroid.y, angle,
+                             minE1, maxE1, minE2, maxE2, 0);
+           
+           cv::Mat image_vector;
+           prepareForEigenspace(embimage, image_vector);
+           
+           cv::Mat projection;
+           projectIntoEigenspace(image_vector, eigenspace, projection);
+           
+           EmbeddingFeature ef;
+           ef.label = label;
+           ef.embedding = projection.clone();
+           embedding_database.push_back(ef);
+           
+           saveEmbeddingDatabase(embedding_database, EMBEDDING_DB_FILE);
+           
+           std::cout << "Saved eigenspace embedding for '" << label << "'" << std::endl;
+           std::cout << "Total embeddings in database: " << embedding_database.size() << std::endl;
+         }
+       }
+     } else if (key == 'E') {
+       if (!eigenspace_built) {
+         std::cout << "Cannot enable eigenspace classification: eigenspace not built!" << std::endl;
+         std::cout << "Press 'b' to build eigenspace first." << std::endl;
+       } else if (embedding_database.empty()) {
+         loadEmbeddingDatabase(embedding_database, EMBEDDING_DB_FILE);
+         if (embedding_database.empty()) {
+           std::cout << "Cannot enable eigenspace classification: no embeddings!" << std::endl;
+           std::cout << "Use 'T' to train eigenspace embeddings first." << std::endl;
+         } else {
+           eigenspace_classification_mode = !eigenspace_classification_mode;
+           std::cout << "Eigenspace classification: " << (eigenspace_classification_mode ? "ON" : "OFF") << std::endl;
+           if (eigenspace_classification_mode) {
+             std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
+           }
+         }
+       } else {
+         eigenspace_classification_mode = !eigenspace_classification_mode;
+         std::cout << "Eigenspace classification: " << (eigenspace_classification_mode ? "ON" : "OFF") << std::endl;
+         if (eigenspace_classification_mode) {
+           std::cout << "Using " << embedding_database.size() << " eigenspace embeddings" << std::endl;
+         }
        }
      } else if (key == 's') {
        std::string timestamp = getTimestamp();

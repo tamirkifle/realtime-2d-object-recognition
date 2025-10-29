@@ -1,0 +1,241 @@
+/**
+ * Author: Tamir Yirga
+ * Date: October 2025
+ * CS 5330 Computer Vision - Project 2
+ *
+ * Purpose: Implementation of eigenspace-based classification using PCA.
+ */
+
+ #include "eigenspace.h"
+ #include <iostream>
+ #include <fstream>
+ #include <cmath>
+ 
+ int computeProjectionExtents(cv::Mat &labels, int region_label,
+                               cv::Point centroid, double angle,
+                               float &minE1, float &maxE1,
+                               float &minE2, float &maxE2) {
+   minE1 = 0;
+   maxE1 = 0;
+   minE2 = 0;
+   maxE2 = 0;
+   
+   double cos_angle = cos(-angle);
+   double sin_angle = sin(-angle);
+   
+   for (int i = 0; i < labels.rows; i++) {
+     int *label_row = labels.ptr<int>(i);
+     for (int j = 0; j < labels.cols; j++) {
+       if (label_row[j] == region_label) {
+         float dx = j - centroid.x;
+         float dy = i - centroid.y;
+         
+         float proj_e1 = dx * cos_angle - dy * sin_angle;
+         float proj_e2 = dx * sin_angle + dy * cos_angle;
+         
+         if (proj_e1 < minE1) minE1 = proj_e1;
+         if (proj_e1 > maxE1) maxE1 = proj_e1;
+         if (proj_e2 < minE2) minE2 = proj_e2;
+         if (proj_e2 > maxE2) maxE2 = proj_e2;
+       }
+     }
+   }
+   
+   return 0;
+ }
+ 
+ int prepareForEigenspace(cv::Mat &src, cv::Mat &dst) {
+   cv::Mat resized;
+   cv::resize(src, resized, cv::Size(EIGENSPACE_SIZE, EIGENSPACE_SIZE));
+   
+   cv::Mat gray;
+   if (resized.channels() == 3) {
+     cv::cvtColor(resized, gray, cv::COLOR_BGR2GRAY);
+   } else {
+     gray = resized;
+   }
+   
+   gray.convertTo(gray, CV_32F);
+   
+   dst = gray.reshape(1, 1);
+   
+   return 0;
+ }
+ 
+ int buildEigenspace(const std::vector<cv::Mat> &image_vectors,
+                     EigenspaceData &eigenspace,
+                     int num_components) {
+   if (image_vectors.empty()) {
+     return -1;
+   }
+   
+   int num_images = image_vectors.size();
+   int vector_length = image_vectors[0].cols;
+   
+   cv::Mat data_matrix(num_images, vector_length, CV_32F);
+   for (int i = 0; i < num_images; i++) {
+     image_vectors[i].copyTo(data_matrix.row(i));
+   }
+   
+   cv::PCA pca(data_matrix, cv::Mat(), cv::PCA::DATA_AS_ROW, num_components);
+   
+   eigenspace.mean_image = pca.mean.clone();
+   eigenspace.eigenvectors = pca.eigenvectors.clone();
+   eigenspace.eigenvalues = pca.eigenvalues.clone();
+   eigenspace.num_components = num_components;
+   
+   std::cout << "Built eigenspace with " << num_components 
+             << " components from " << num_images << " images" << std::endl;
+   
+   return 0;
+ }
+ 
+ int projectIntoEigenspace(const cv::Mat &image_vector,
+                           const EigenspaceData &eigenspace,
+                           cv::Mat &projection) {
+   if (image_vector.cols != eigenspace.mean_image.cols) {
+     std::cerr << "Error: Image vector size mismatch" << std::endl;
+     return -1;
+   }
+   
+   cv::Mat centered = image_vector - eigenspace.mean_image;
+   
+   projection = centered * eigenspace.eigenvectors.t();
+   
+   return 0;
+ }
+ 
+ double computeEmbeddingDistance(const cv::Mat &embedding1,
+                                 const cv::Mat &embedding2) {
+   if (embedding1.cols != embedding2.cols) {
+     return std::numeric_limits<double>::max();
+   }
+   
+   double sum = 0.0;
+   for (int i = 0; i < embedding1.cols; i++) {
+     double diff = embedding1.at<float>(0, i) - embedding2.at<float>(0, i);
+     sum += diff * diff;
+   }
+   
+   return sum;
+ }
+ 
+ int classifyEigenspace(const cv::Mat &unknown_embedding,
+                        const std::vector<EmbeddingFeature> &database,
+                        std::string &predicted_label,
+                        double &distance) {
+   if (database.empty()) {
+     return -1;
+   }
+   
+   double min_distance = std::numeric_limits<double>::max();
+   std::string best_label = "";
+   
+   for (const auto &entry : database) {
+     double d = computeEmbeddingDistance(unknown_embedding, entry.embedding);
+     
+     if (d < min_distance) {
+       min_distance = d;
+       best_label = entry.label;
+     }
+   }
+   
+   predicted_label = best_label;
+   distance = min_distance;
+   
+   return 0;
+ }
+ 
+ int saveEigenspace(const EigenspaceData &eigenspace, const std::string &prefix) {
+   cv::FileStorage fs(prefix + "_eigenspace.yml", cv::FileStorage::WRITE);
+   
+   if (!fs.isOpened()) {
+     std::cerr << "Error: Could not save eigenspace" << std::endl;
+     return -1;
+   }
+   
+   fs << "mean_image" << eigenspace.mean_image;
+   fs << "eigenvectors" << eigenspace.eigenvectors;
+   fs << "eigenvalues" << eigenspace.eigenvalues;
+   fs << "num_components" << eigenspace.num_components;
+   
+   fs.release();
+   std::cout << "Saved eigenspace to " << prefix << "_eigenspace.yml" << std::endl;
+   
+   return 0;
+ }
+ 
+ int loadEigenspace(EigenspaceData &eigenspace, const std::string &prefix) {
+   cv::FileStorage fs(prefix + "_eigenspace.yml", cv::FileStorage::READ);
+   
+   if (!fs.isOpened()) {
+     std::cerr << "Error: Could not load eigenspace" << std::endl;
+     return -1;
+   }
+   
+   fs["mean_image"] >> eigenspace.mean_image;
+   fs["eigenvectors"] >> eigenspace.eigenvectors;
+   fs["eigenvalues"] >> eigenspace.eigenvalues;
+   fs["num_components"] >> eigenspace.num_components;
+   
+   fs.release();
+   std::cout << "Loaded eigenspace from " << prefix << "_eigenspace.yml" << std::endl;
+   
+   return 0;
+ }
+ 
+ int saveEmbeddingDatabase(const std::vector<EmbeddingFeature> &database,
+                           const std::string &filename) {
+   cv::FileStorage fs(filename, cv::FileStorage::WRITE);
+   
+   if (!fs.isOpened()) {
+     std::cerr << "Error: Could not save embedding database" << std::endl;
+     return -1;
+   }
+   
+   fs << "num_entries" << (int)database.size();
+   
+   for (size_t i = 0; i < database.size(); i++) {
+     std::string label_key = "label_" + std::to_string(i);
+     std::string embed_key = "embedding_" + std::to_string(i);
+     
+     fs << label_key << database[i].label;
+     fs << embed_key << database[i].embedding;
+   }
+   
+   fs.release();
+   std::cout << "Saved " << database.size() << " embeddings to " << filename << std::endl;
+   
+   return 0;
+ }
+ 
+ int loadEmbeddingDatabase(std::vector<EmbeddingFeature> &database,
+                           const std::string &filename) {
+   database.clear();
+   
+   cv::FileStorage fs(filename, cv::FileStorage::READ);
+   
+   if (!fs.isOpened()) {
+     std::cerr << "Error: Could not load embedding database" << std::endl;
+     return -1;
+   }
+   
+   int num_entries;
+   fs["num_entries"] >> num_entries;
+   
+   for (int i = 0; i < num_entries; i++) {
+     std::string label_key = "label_" + std::to_string(i);
+     std::string embed_key = "embedding_" + std::to_string(i);
+     
+     EmbeddingFeature ef;
+     fs[label_key] >> ef.label;
+     fs[embed_key] >> ef.embedding;
+     
+     database.push_back(ef);
+   }
+   
+   fs.release();
+   std::cout << "Loaded " << database.size() << " embeddings from " << filename << std::endl;
+   
+   return database.size();
+ }

@@ -18,9 +18,26 @@ bin/
 *.mp4
 *.avi
 
-# Data files (keep structure, ignore content)
-data/*.csv
-!data/.gitkeep
+# But keep training images for eigenspace
+!data/train_*.jpg
+
+# Data files (keep structure, ignore generated content)
+data/object_db.csv
+data/evaluation_results.csv
+data/eigenspace_*.yml
+data/embedding_db.yml
+
+# Ignore test/debug saved images
+original_*.jpg
+threshold_*.jpg
+cleaned_*.jpg
+regions_*.jpg
+annotated_*.jpg
+features_*.jpg
+frame_*.jpg
+
+# Keep training images for eigenspace (these should be versioned)
+# !data/train_*.jpg
 
 # Libraries
 lib/*

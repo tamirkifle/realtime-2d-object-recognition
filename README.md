@@ -35,6 +35,42 @@ cd bin
 ./objRecognition
 ```
 
+## Workflow
+
+### 1. Training (Baseline System)
+- Place object on white background
+- Press `n` to enter training mode
+- Enter object label (e.g., "pen")
+- System saves feature vector AND prepared training image
+- Repeat 3-5 times per object in different orientations
+
+### 2. Classification (Baseline)
+- Press `c` to enable baseline classification
+- System uses 7-feature nearest-neighbor with scaled Euclidean distance
+- Results shown in GREEN on annotated view
+
+### 3. Build Eigenspace (One-Shot System)
+- After training all objects with `n` key
+- Press `b` to build eigenspace from saved training images
+- System performs PCA on 64×64 prepared images
+- Eigenspace saved to data/eigenspace_eigenspace.yml
+
+### 4. Training (Eigenspace System)
+- Press `T` to enter eigenspace training mode
+- Enter object label
+- System projects image into eigenspace and saves embedding
+- **One-shot:** Only need 1 sample per object!
+
+### 5. Classification (Eigenspace)
+- Press `E` to enable eigenspace classification
+- System uses eigenspace projection + sum-squared difference
+- Results shown in ORANGE on annotated view
+
+### 6. Comparison
+- Enable both `c` and `E` simultaneously
+- See baseline (green) and eigenspace (orange) side-by-side
+- Compare distances and accuracy
+
 ### Controls
 
 - `q` - Quit application
@@ -45,11 +81,14 @@ cd bin
 - `f` - Toggle features view (orientation axis and oriented bounding box)
 - `i` - Toggle region info overlay on annotated view
 - `p` - Print feature vectors to console
-- `n` - **Training mode**: Save labeled feature vector to database
-- `c` - **Toggle classification mode** (real-time object recognition)
+- `n` - **Training mode**: Save labeled feature vector to database (also saves prepared image for eigenspace)
+- `c` - **Toggle classification mode** (baseline nearest-neighbor)
 - `e` - **Evaluation mode**: Record classification result with true label for confusion matrix
 - `v` - View database contents
 - `x` - **Generate and display confusion matrix** from evaluation results
+- `b` - **Build eigenspace** from training images using PCA
+- `T` - **Training mode for eigenspace**: Save eigenspace embeddings to database
+- `E` - **Toggle eigenspace classification mode** (PCA-based one-shot)
 - `s` - Save all 6 frames (original, thresholded, cleaned, regions, annotated, features) + feature vectors
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
@@ -78,6 +117,10 @@ project2/
 - OpenCV 4.9.0
 - macOS (tested on Apple Silicon)
 - pkg-config
+
+## Attribution
+
+The `prepEmbeddingImage()` function in `src/utilities.cpp` is based on code by Bruce A. Maxwell, used with attribution.
 
 ## Status
 
