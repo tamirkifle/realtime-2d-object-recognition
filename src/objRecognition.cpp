@@ -18,7 +18,9 @@
  *   'p' - Print feature vectors for all regions
  *   'n' - Training mode (save labeled features to database)
  *   'c' - Toggle classification mode
+ *   'e' - Evaluation mode (record true label for confusion matrix)
  *   'v' - View database contents
+ *   'x' - Generate confusion matrix from evaluation results
  *   's' - Save current frame (all views)
  *   'a' - Toggle saturation enhancement
  *   '+/-' - Adjust manual threshold
@@ -41,8 +43,10 @@
  #include "features.h"
  #include "database.h"
  #include "recognition.h"
+ #include "evaluation.h"
  
  #define DATABASE_FILE "../data/object_db.csv"
+ #define EVALUATION_FILE "../data/evaluation_results.csv"
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -92,6 +96,9 @@
    std::map<int, std::pair<cv::Point, cv::Vec3b>> color_memory;
    std::vector<LabeledFeature> database;
    std::vector<double> std_devs;
+   std::vector<EvaluationResult> evaluation_results;
+   ClassificationResult last_result;
+   bool has_last_result = false;
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -105,7 +112,9 @@
    std::cout << "  'p' - Print feature vectors" << std::endl;
    std::cout << "  'n' - Training mode (save labeled features)" << std::endl;
    std::cout << "  'c' - Toggle classification mode" << std::endl;
+   std::cout << "  'e' - Evaluation mode (record classification result)" << std::endl;
    std::cout << "  'v' - View database contents" << std::endl;
+   std::cout << "  'x' - Generate and show confusion matrix" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
@@ -185,6 +194,11 @@
          int status = classifyNearestNeighbor(feature_vectors[i], database, std_devs, result);
          
          if (status == 0) {
+           if (i == 0) {
+             last_result = result;
+             has_last_result = true;
+           }
+           
            std::string label_text;
            cv::Scalar color;
            
@@ -335,6 +349,38 @@
          }
        } else {
          std::cout << "Classification mode: OFF" << std::endl;
+       }
+     } else if (key == 'e') {
+       if (!has_last_result) {
+         std::cout << "No classification result available!" << std::endl;
+         std::cout << "Enable classification mode ('c') and ensure an object is visible." << std::endl;
+       } else {
+         std::string true_label = promptForTrueLabel();
+         if (!true_label.empty()) {
+           std::string predicted = isUnknownObject(last_result.distance, unknown_threshold) 
+                                   ? "UNKNOWN" : last_result.label;
+           recordEvaluation(evaluation_results, true_label, predicted,
+                           last_result.distance, last_result.confidence);
+           std::cout << "Recorded: True='" << true_label << "', Predicted='" 
+                     << predicted << "', Distance=" << last_result.distance << std::endl;
+           std::cout << "Total evaluations: " << evaluation_results.size() << std::endl;
+           saveEvaluationResults(evaluation_results, EVALUATION_FILE);
+         }
+       }
+     } else if (key == 'x') {
+       if (evaluation_results.empty()) {
+         int count = loadEvaluationResults(EVALUATION_FILE, evaluation_results);
+         if (count <= 0) {
+           std::cout << "No evaluation results found!" << std::endl;
+           std::cout << "Use 'e' key to record classification results first." << std::endl;
+         }
+       }
+       
+       if (!evaluation_results.empty()) {
+         std::vector<std::string> labels = {"pen", "knife", "comb", "notebook", "keys"};
+         std::vector<std::vector<int>> confusion_matrix;
+         buildConfusionMatrix(evaluation_results, labels, confusion_matrix);
+         printConfusionMatrix(confusion_matrix, labels);
        }
      } else if (key == 's') {
        std::string timestamp = getTimestamp();

@@ -47,7 +47,9 @@ cd bin
 - `p` - Print feature vectors to console
 - `n` - **Training mode**: Save labeled feature vector to database
 - `c` - **Toggle classification mode** (real-time object recognition)
+- `e` - **Evaluation mode**: Record classification result with true label for confusion matrix
 - `v` - View database contents
+- `x` - **Generate and display confusion matrix** from evaluation results
 - `s` - Save all 6 frames (original, thresholded, cleaned, regions, annotated, features) + feature vectors
 - `a` - Toggle saturation enhancement
 - `d` - Toggle dynamic threshold (auto-compute vs manual)
