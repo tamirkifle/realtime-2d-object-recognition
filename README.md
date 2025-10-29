@@ -4,9 +4,18 @@
 **Course:** CS 5330 Computer Vision  
 **Date:** October 2025
 
+## 📚 Documentation Quick Links
+
+- **README.md** (this file) - Overview and quick start
+- **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** - One-page cheat sheet with all keys and workflow ⭐
+- **[GUI_GUIDE.md](GUI_GUIDE.md)** - Detailed unified GUI user guide
+- **[EIGENSPACE_WORKFLOW.md](EIGENSPACE_WORKFLOW.md)** - Complete eigenspace method guide
+- **[PROJECT_SUMMARY.md](PROJECT_SUMMARY.md)** - Comprehensive project overview
+- **[COMMIT_HISTORY.md](COMMIT_HISTORY.md)** - Development history and design decisions
+
 ## Overview
 
-Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features a **unified GUI with embedded video grid** for professional presentation. The system performs:
+Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features a **unified GUI with embedded video grid** in a single professional window. The system performs:
 - Video thresholding to separate objects from background
 - Morphological filtering for noise reduction
 - Connected components analysis for segmentation
@@ -14,7 +23,8 @@ Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features 
 - Dual classification systems:
   - **Baseline**: Nearest-neighbor with 7 hand-crafted features
   - **Eigenspace**: PCA-based one-shot learning with 20 components
-- **Single-window GUI** with 3×3 video grid + integrated control panel
+- **Single-window GUI** (1560×720) with 3×3 video grid + two-column control panel
+- **Visual input dialogs** for fully GUI-based training workflow
 
 ## Unified GUI Interface
 

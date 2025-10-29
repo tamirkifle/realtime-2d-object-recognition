@@ -15,19 +15,18 @@ Eigenspace (PCA-based) classification is an appearance-based method that:
 
 ## Window Layout
 
-When both classification modes are enabled, you'll see:
+When the unified GUI is active, you'll see:
 
-**Left side (Baseline):**
-- Window: "Baseline Classification"
-- Label color: GREEN
-- Format: "pen (d=0.23)"
+**Video Grid (Left):**
+- 3×3 layout with 320×240 cells
+- **Cell 7 (bottom-left)**: Baseline classification with GREEN labels
+- **Cell 8 (bottom-center)**: Eigenspace classification with ORANGE labels
 
-**Right side (Eigenspace):**
-- Window: "Eigenspace Classification"
-- Label color: ORANGE
-- Format: "pen (d=145)"
+**Right Panel:**
+- **Left column**: All keyboard controls clearly listed
+- **Right column**: Workflow progress, parameters, status
 
-**Both run simultaneously** for direct comparison!
+**Both classification methods run simultaneously in adjacent grid cells for direct comparison!**
 
 ## Complete Workflow
 
@@ -39,14 +38,18 @@ When both classification modes are enabled, you'll see:
 For each object (pen, knife, comb, notebook, keys):
   1. Place object on white background
   2. Press 'n' (training mode)
-  3. Enter label (e.g., "pen")
-  4. System saves:
+  3. GUI dialog pops up: "TRAINING MODE"
+  4. Type label (e.g., "pen") in text input box
+  5. Press ENTER (ESC to cancel)
+  6. System saves:
      - Feature vector to object_db.csv
      - Prepared image to data/train_[label]_[timestamp].jpg
-  5. Repeat 3-5 times per object
+  7. Repeat 3-5 times per object
+  8. Watch "Samples" count increase in Status panel
 ```
 
 **Result:** 15-25 training samples total, plus saved training images in data/
+**Visual confirmation:** Workflow Step 1 turns GREEN ✓
 
 ### Step 2: Build Eigenspace
 
@@ -67,6 +70,10 @@ Saved eigenspace to ../data/eigenspace_eigenspace.yml
 Eigenspace built successfully!
 ```
 
+**Visual confirmation:** 
+- "● Built" indicator turns GREEN in Status panel
+- Workflow Step 2 turns GREEN ✓
+
 ### Step 3: Train Eigenspace Embeddings (One-Shot)
 
 **For each object, press 'T' key ONCE:**
@@ -75,32 +82,53 @@ Eigenspace built successfully!
 For each object (only 1 sample needed):
   1. Place object in view
   2. Press 'T' (eigenspace training mode)
-  3. Enter label (e.g., "pen")
-  4. System:
+  3. GUI dialog pops up: "TRAINING MODE"
+  4. Type label (e.g., "pen") in text input box
+  5. Press ENTER
+  6. System:
      - Extracts and rotates region
      - Projects into eigenspace
      - Saves 20-dimensional embedding
-  5. ONE sample per object!
+  7. Watch "Embeds" count increase in Status panel
+  8. ONE sample per object only!
 ```
 
 **Result:** 5 embeddings saved to data/embedding_db.yml
+**Visual confirmation:** 
+- "Embeds: 5" shown in Status panel
+- Workflow Step 3 turns GREEN ✓
 
 ### Step 4: Enable Both Classification Modes
 
 **Press 'c' then 'E':**
-- 'c' → Opens "Baseline Classification" window (green labels)
-- 'E' → Opens "Eigenspace Classification" window (orange labels)
+- Press 'c' → Grid cell 7 activates (Baseline with GREEN labels)
+- Press 'E' → Grid cell 8 activates (Eigenspace with ORANGE labels)
 
-**What you'll see:**
-Two separate windows showing the same frame with different classification results!
+**What you'll see in the grid:**
+- **Cell 7 (Baseline)**: GREEN bounding box, `pen (92%, d=0.23)`
+- **Cell 8 (Eigenspace)**: ORANGE bounding box, `pen (87%, d=145)`
+- Both cells show the same frame with different classification results!
+
+**Visual confirmation:**
+- "● Baseline" turns GREEN in Status panel
+- "● Eigenspace" turns GREEN in Status panel
+- Workflow Step 4 turns GREEN ✓
 
 ### Step 5: Compare Performance
 
 **Test all objects and observe:**
+- Grid cells 7 and 8 side-by-side showing both methods
 - Do both methods agree on the label?
-- Which has higher confidence?
+- Which has higher confidence percentage?
 - Which has lower distance values?
 - Are there any disagreements?
+
+**Advantages of grid comparison:**
+- Both results visible simultaneously
+- Same frame, different methods
+- Easy to spot differences
+- Professional presentation
+- Perfect for report screenshots
 
 ## Image Preprocessing Pipeline (Steps A-E from Assignment)
 

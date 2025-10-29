@@ -68,35 +68,47 @@ A professional real-time 2D object recognition system with dual classification m
 - Side-by-side baseline comparison
 - Performance comparison framework
 
-## 🎨 GUI Extension (Major Enhancement)
+## 🎨 Unified GUI Extension (Major Enhancement)
 
-**Unified GUI Interface** with embedded video grid:
-- **Single window** (1360×720) contains everything
+**Professional Single-Window Interface:**
+- **One unified window** (1560×720) contains entire system
 - **3×3 video grid** (960×720) on left side
-  - Each cell: 320×240 pixels
-  - Labeled headers for each view
+  - Each cell: 320×240 pixels with labeled headers
   - Disabled views shown as grayed-out cells
   - Real-time updates at video frame rate
-- **Control panel** (400px) on right side
-  - Workflow progress tracking (4 steps)
-  - Real-time parameter display
-  - System status dashboard
-  - Training and classification statistics
-  - Last classification result
-- **Professional presentation**:
-  - Clean grid layout
-  - Color-coded status indicators
-  - Dark theme (30,30,30 background)
-  - Consistent typography
-  - Easy to screenshot for reports
+  - Row 1: Original, Thresholded, Cleaned
+  - Row 2: Regions, Annotated, Features
+  - Row 3: Baseline (GREEN), Eigenspace (ORANGE), Empty
+  
+- **Two-column right panel** (600px total)
+  - **Left column (300px)**: Complete keyboard controls reference
+    - Organized by category (Training, Views, Utils, Adjust)
+    - Blue key names + white descriptions
+    - 30+ shortcuts clearly listed
+  - **Right column (300px)**: Workflow + Parameters + Status
+    - 4-step workflow progress with visual indicators
+    - Real-time parameter display (threshold, morphology, etc.)
+    - System status dashboard (classifiers, statistics)
+    - Last classification result
+    
+- **Visual input dialogs** for training:
+  - "TRAINING MODE" dialog with text input box
+  - "EVALUATION MODE" dialog for ground truth labels
+  - Real-time text display as you type
+  - ENTER to confirm, ESC to cancel
+  - Backspace to edit
+  - No console interaction required!
 
-### Advantages Over Multi-Window:
+### Advantages Over Multi-Window Design:
 - ✅ **One window** instead of 9 separate windows
-- ✅ **Organized layout** - grid keeps everything aligned
-- ✅ **Easy screenshots** - entire system state in one image
-- ✅ **Professional appearance** - looks like production software
-- ✅ **Better for demos** - everything visible at once
-- ✅ **Easier window management** - no manual arrangement needed
+- ✅ **No window management** - everything pre-arranged in grid
+- ✅ **Easy screenshots** - entire system state in one capture
+- ✅ **Professional appearance** - production-quality interface
+- ✅ **Better for demos** - everything visible simultaneously
+- ✅ **Fully visual workflow** - GUI dialogs replace console input
+- ✅ **Complete reference** - all controls visible in left panel
+- ✅ **Real-time monitoring** - two-column panel shows everything
+- ✅ **Side-by-side comparison** - both classifiers in adjacent grid cells
 
 ## 🏗️ System Architecture
 
@@ -262,11 +274,12 @@ The extensible architecture supports:
 
 ---
 
-**Total Lines of Code:** ~2,700+  
+**Total Lines of Code:** ~3,000+  
 **Modules:** 11 (threshold, morphology, segmentation, features, database, recognition, evaluation, eigenspace, utilities, gui, main)  
-**Documentation Files:** 5  
-**Classification Methods:** 2 (baseline + eigenspace)  
-**Display Interface:** 1 unified window with 8-feed grid + control panel ⭐  
+**Documentation Files:** 5 (README, EIGENSPACE_WORKFLOW, GUI_GUIDE, PROJECT_SUMMARY, .gitignore)  
+**Classification Methods:** 2 (baseline with 7 features + eigenspace with 20 PCA components)  
+**Display Interface:** 1 unified window with 3×3 grid (8 feeds) + two-column control panel ⭐  
+**Input Methods:** Visual GUI dialogs (no console input required) ⭐  
 
 ## 🚀 Ready for Submission
 
