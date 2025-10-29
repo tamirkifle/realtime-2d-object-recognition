@@ -158,8 +158,8 @@
    
    drawControlItem(panel, "s", "Save frames", y); y += 18;
    drawControlItem(panel, "e", "Record eval", y); y += 18;
-   drawControlItem(panel, "x", "Confusion matrix", y); y += 18;
-   drawControlItem(panel, "v", "View database", y); y += 18;
+   drawControlItem(panel, "x", "Matrix (GUI)", y); y += 18;
+   drawControlItem(panel, "v", "Manage database", y); y += 18;
    drawControlItem(panel, "p", "Print features", y); y += 22;
    
    drawControlItem(panel, "+/-", "Threshold", y); y += 18;

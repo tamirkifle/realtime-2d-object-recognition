@@ -13,6 +13,7 @@
  #include <string>
  #include <vector>
  #include <map>
+ #include <opencv2/opencv.hpp>
  
  struct EvaluationResult {
    std::string true_label;
@@ -54,6 +55,17 @@
   */
  int printConfusionMatrix(const std::vector<std::vector<int>> &confusion_matrix,
                           const std::vector<std::string> &labels);
+ 
+ /**
+  * Displays confusion matrix in GUI window with color coding
+  * @param confusion_matrix 2D confusion matrix
+  * @param labels List of object labels
+  * @param window_title Title for the GUI window
+  * @return 0 on success
+  */
+ int displayConfusionMatrixGUI(const std::vector<std::vector<int>> &confusion_matrix,
+                                const std::vector<std::string> &labels,
+                                const std::string &window_title = "Confusion Matrix");
  
  /**
   * Computes accuracy from confusion matrix

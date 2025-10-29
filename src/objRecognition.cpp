@@ -125,7 +125,7 @@
    std::cout << "  'c' - Toggle classification mode" << std::endl;
    std::cout << "  'e' - Evaluation mode (record classification result)" << std::endl;
    std::cout << "  'v' - Open database management GUI" << std::endl;
-   std::cout << "  'x' - Generate and show confusion matrix" << std::endl;
+   std::cout << "  'x' - Generate and show confusion matrix (GUI with screenshot)" << std::endl;
    std::cout << "  'b' - Build eigenspace from training images" << std::endl;
    std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
    std::cout << "  'E' - Toggle eigenspace classification mode" << std::endl;
@@ -493,6 +493,10 @@
          std::vector<std::vector<int>> confusion_matrix;
          buildConfusionMatrix(evaluation_results, labels, confusion_matrix);
          printConfusionMatrix(confusion_matrix, labels);
+         
+         std::cout << "\nOpening confusion matrix GUI..." << std::endl;
+         displayConfusionMatrixGUI(confusion_matrix, labels, "Confusion Matrix");
+         std::cout << "Confusion matrix GUI closed." << std::endl;
        }
      } else if (key == 'b') {
        int count = readDatabase(DATABASE_FILE, database);
