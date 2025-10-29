@@ -60,10 +60,7 @@
                     cv::Mat &baseline, cv::Mat &eigenspace,
                     bool show_baseline, bool show_eigenspace) {
    
-   std::string unified_filename = "unified_gui_" + timestamp + ".jpg";
-   cv::imwrite(unified_filename, unified_display);
-   std::cout << "Saved unified GUI: " << unified_filename << std::endl;
-   
+   cv::imwrite("unified_gui_" + timestamp + ".jpg", unified_display);
    cv::imwrite("original_" + timestamp + ".jpg", frame);
    cv::imwrite("threshold_" + timestamp + ".jpg", processed.thresholded);
    cv::imwrite("cleaned_" + timestamp + ".jpg", processed.cleaned);
@@ -71,16 +68,14 @@
    cv::imwrite("annotated_" + timestamp + ".jpg", annotated);
    cv::imwrite("features_" + timestamp + ".jpg", features);
    
-   std::cout << "Saved individual frames (timestamp: " << timestamp << ")" << std::endl;
+   std::cout << "Saved frames (timestamp: " << timestamp << ")" << std::endl;
    
    if (show_baseline) {
      cv::imwrite("baseline_" + timestamp + ".jpg", baseline);
-     std::cout << "  - baseline classification" << std::endl;
    }
    
    if (show_eigenspace) {
      cv::imwrite("eigenspace_" + timestamp + ".jpg", eigenspace);
-     std::cout << "  - eigenspace classification" << std::endl;
    }
  }
  
@@ -123,14 +118,11 @@
          if (!loaded.empty()) {
            static_frame = loaded;
            use_camera = false;
-           std::cout << "Loaded: " << image_path << " (" 
-                     << loaded.cols << "x" << loaded.rows << ")" << std::endl;
          } else {
            showErrorDialog("Load Error", "Could not load image!", image_path);
          }
        } else {
          use_camera = true;
-         std::cout << "Returning to camera mode" << std::endl;
        }
        entering_path = false;
      } else if (key == 8 || key == 127) {
@@ -295,41 +287,28 @@
        handleStaticImageLoad(use_camera, static_frame);
      } else if (key == 'a') {
        params.use_saturation = !params.use_saturation;
-       std::cout << "Saturation: " << (params.use_saturation ? "ON" : "OFF") << std::endl;
      } else if (key == 'd') {
        params.use_dynamic_threshold = !params.use_dynamic_threshold;
-       std::cout << "Dynamic threshold: " 
-                 << (params.use_dynamic_threshold ? "ON" : "OFF") << std::endl;
      } else if (key == '+' || key == '=') {
        params.manual_threshold = std::min(255, params.manual_threshold + 5);
-       std::cout << "Manual threshold: " << params.manual_threshold << std::endl;
      } else if (key == '-' || key == '_') {
        params.manual_threshold = std::max(0, params.manual_threshold - 5);
-       std::cout << "Manual threshold: " << params.manual_threshold << std::endl;
      } else if (key == '[') {
        params.morph_close_size = std::max(0, params.morph_close_size - 2);
-       std::cout << "Closing size: " << params.morph_close_size << std::endl;
      } else if (key == ']') {
        params.morph_close_size = std::min(21, params.morph_close_size + 2);
-       std::cout << "Closing size: " << params.morph_close_size << std::endl;
      } else if (key == '{') {
        params.morph_open_size = std::max(0, params.morph_open_size - 2);
-       std::cout << "Opening size: " << params.morph_open_size << std::endl;
      } else if (key == '}') {
        params.morph_open_size = std::min(21, params.morph_open_size + 2);
-       std::cout << "Opening size: " << params.morph_open_size << std::endl;
      } else if (key == '<' || key == ',') {
        params.min_area_percent = std::max(0.1f, params.min_area_percent - 0.1f);
-       std::cout << "Min area: " << params.min_area_percent << "%" << std::endl;
      } else if (key == '>' || key == '.') {
        params.min_area_percent = std::min(10.0f, params.min_area_percent + 0.1f);
-       std::cout << "Min area: " << params.min_area_percent << "%" << std::endl;
      } else if (key == 'u') {
        unknown_threshold = std::max(0.5f, unknown_threshold - 0.1f);
-       std::cout << "Unknown threshold: " << unknown_threshold << std::endl;
      } else if (key == 'U') {
        unknown_threshold = std::min(5.0f, unknown_threshold + 0.1f);
-       std::cout << "Unknown threshold: " << unknown_threshold << std::endl;
      }
    }
    

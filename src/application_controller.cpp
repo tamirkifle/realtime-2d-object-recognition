@@ -7,6 +7,7 @@
  */
 
  #include "application_controller.h"
+ #include "database_gui.h"
  #include "gui.h"
  #include "embedding_viz.h"
  #include <iostream>
@@ -43,10 +44,9 @@
  }
  
  void ApplicationController::reloadDatabase() {
-   int count = readDatabase(database_path_, database_);
-   if (count > 0) {
+   readDatabase(database_path_, database_);
+   if (!database_.empty()) {
      computeStandardDeviations(database_, std_devs_);
-     std::cout << "Loaded " << count << " training samples" << std::endl;
    }
  }
  
@@ -71,8 +71,6 @@
    if (label.empty()) return;
    
    writeFeatureToDatabase(database_path_, label, feature_vectors[0]);
-   std::cout << "Saved '" << label << "' to database." << std::endl;
-   printFeatureVector(feature_vectors[0], label);
    
    cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
    double angle = computeOrientationAngle(moments);
@@ -90,7 +88,6 @@
    std::string train_image_file = "../data/train_" + label + "_" + 
                                   getTimestamp() + ".jpg";
    cv::imwrite(train_image_file, embimage);
-   std::cout << "Saved training image: " << train_image_file << std::endl;
    
    reloadDatabase();
  }
@@ -144,9 +141,6 @@
    embedding_database_.push_back(ef);
    
    saveEmbeddingDatabase(embedding_database_, embedding_db_path_);
-   
-   std::cout << "Saved eigenspace embedding for '" << label << "'" << std::endl;
-   std::cout << "Total embeddings: " << embedding_database_.size() << std::endl;
  }
  
  void ApplicationController::toggleBaselineClassification() {
@@ -161,10 +155,7 @@
        classification_mode_ = false;
      } else {
        computeStandardDeviations(database_, std_devs_);
-       std::cout << "Baseline classification: ON (" << count << " samples)" << std::endl;
      }
-   } else {
-     std::cout << "Baseline classification: OFF" << std::endl;
    }
  }
  
@@ -186,13 +177,8 @@
                         "No embeddings in database!",
                         "Use 'T' key to train eigenspace embeddings first.");
          eigenspace_classification_mode_ = false;
-         return;
        }
      }
-     std::cout << "Eigenspace classification: ON (" 
-               << embedding_database_.size() << " embeddings)" << std::endl;
-   } else {
-     std::cout << "Eigenspace classification: OFF" << std::endl;
    }
  }
  
@@ -346,20 +332,12 @@
    recordEvaluation(evaluation_results_, true_label, predicted,
                    last_result_.distance, last_result_.confidence, classifier_type);
    
-   std::string classifier_name = classifierTypeToString(classifier_type);
-   std::cout << "Recorded [" << classifier_name << "]: True='" << true_label 
-             << "', Predicted='" << predicted 
-             << "', Distance=" << last_result_.distance << std::endl;
-   
    saveEvaluationResults(evaluation_results_, evaluation_path_);
  }
  
  void ApplicationController::handleDatabaseManagement() {
-   std::cout << "\nOpening database management GUI..." << std::endl;
    openDatabaseManagementGUI(database_path_);
    reloadDatabase();
-   std::cout << "Database management closed. Reloaded " << database_.size() 
-             << " samples." << std::endl;
  }
  
  void ApplicationController::handleConfusionMatrixComparison() {
@@ -392,10 +370,8 @@
      printConfusionMatrix(eigenspace_matrix, labels, "EIGENSPACE");
    }
    
-   std::cout << "\nOpening confusion matrix comparison GUI..." << std::endl;
    displayConfusionMatrixComparison(evaluation_results_, labels, 
                                    "Confusion Matrix Comparison");
-   std::cout << "Confusion matrix GUI closed." << std::endl;
  }
  
  void ApplicationController::buildEigenspaceFromDatabase() {
@@ -406,8 +382,6 @@
                     "Use 'n' key to train objects first.");
      return;
    }
-   
-   std::cout << "\nBuilding eigenspace from " << count << " training samples..." << std::endl;
    
    std::vector<cv::Mat> training_images;
    
@@ -433,7 +407,6 @@
    eigenspace_built_ = true;
    
    showInfoDialog("Eigenspace Built", "Eigenspace created successfully!");
-   std::cout << "Eigenspace built successfully!" << std::endl;
  }
  
  void ApplicationController::visualizeEmbeddings() {
@@ -447,12 +420,5 @@
      }
    }
    
-   std::cout << "\n========== 2D EMBEDDING VISUALIZATION ==========" << std::endl;
-   std::cout << "Projecting " << embedding_database_.size() 
-             << " embeddings to 2D space..." << std::endl;
-   
    visualizeEmbeddings2D(embedding_database_, "Embedding Space - 2D Projection");
-   
-   std::cout << "Visualization closed." << std::endl;
-   std::cout << "================================================\n" << std::endl;
  }
