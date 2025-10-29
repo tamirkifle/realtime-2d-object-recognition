@@ -161,7 +161,7 @@
      std::cout << "Processing: " << bi.filename << " (label: " << bi.label << ")" << std::endl;
      
      FeatureVector features;
-     int status = processImageForFeatures(bi.image, features);
+     int status = processImageForFeatures(bi.image, features, false, 5, 3, 0.5);
      
      if (status != 0) {
        std::cerr << "  Warning: Could not extract features from " << bi.filename << std::endl;
@@ -214,8 +214,11 @@
        std::cout << "  Extents: E1[" << minE1 << ", " << maxE1 
                  << "], E2[" << minE2 << ", " << maxE2 << "]" << std::endl;
        
+       cv::Mat clean_image;
+       createBackgroundRemovedImage(bi.image, labels, largest.label, clean_image);
+       
        cv::Mat embimage;
-       prepEmbeddingImage(bi.image, embimage, largest.centroid.x,
+       prepEmbeddingImage(clean_image, embimage, largest.centroid.x,
                          largest.centroid.y, angle,
                          minE1, maxE1, minE2, maxE2, 0);
        
@@ -307,7 +310,7 @@
      std::cout << "Testing: " << bi.filename << " (true label: " << bi.label << ")" << std::endl;
      
      FeatureVector features;
-     int status = processImageForFeatures(bi.image, features);
+     int status = processImageForFeatures(bi.image, features, false, 5, 3, 0.5);
      
      if (status != 0) {
        std::cerr << "  Warning: Could not extract features from " << bi.filename << std::endl;
@@ -359,8 +362,11 @@
          float minE1, maxE1, minE2, maxE2;
          computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
          
+         cv::Mat clean_image;
+         createBackgroundRemovedImage(bi.image, labels, largest.label, clean_image);
+         
          cv::Mat embimage;
-         prepEmbeddingImage(bi.image, embimage, largest.centroid.x,
+         prepEmbeddingImage(clean_image, embimage, largest.centroid.x,
                            largest.centroid.y, angle,
                            minE1, maxE1, minE2, maxE2, 0);
          
@@ -458,7 +464,6 @@
      
      std::cout << "Building one-shot embeddings (1 per label)..." << std::endl;
      std::vector<EmbeddingFeature> embedding_database;
-     std::map<std::string, bool> label_embedded;
      
      for (const auto &label : result.unique_labels) {
        std::ostringstream first_train_file;

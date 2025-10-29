@@ -11,6 +11,26 @@
  #include <fstream>
  #include <cmath>
  
+ int createBackgroundRemovedImage(cv::Mat &src, cv::Mat &labels, int region_label,
+                                  cv::Mat &dst) {
+   dst = cv::Mat(src.size(), src.type(), cv::Scalar(255, 255, 255));
+   
+   for (int i = 0; i < src.rows; i++) {
+     int *label_row = labels.ptr<int>(i);
+     for (int j = 0; j < src.cols; j++) {
+       if (label_row[j] == region_label) {
+         if (src.channels() == 3) {
+           dst.at<cv::Vec3b>(i, j) = src.at<cv::Vec3b>(i, j);
+         } else {
+           dst.at<uchar>(i, j) = src.at<uchar>(i, j);
+         }
+       }
+     }
+   }
+   
+   return 0;
+ }
+ 
  int computeExtentsFromOBB(const cv::RotatedRect &obb,
                            float &minE1, float &maxE1,
                            float &minE2, float &maxE2,

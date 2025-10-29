@@ -62,28 +62,10 @@
   * @return 0 on success, -1 if no valid region found
   */
  int processImageForFeatures(cv::Mat &image, FeatureVector &features,
-                             bool use_saturation = false,
-                             int morph_close_size = 5,
-                             int morph_open_size = 3,
-                             float min_area_percent = 0.5);
- 
- /**
-  * Saves prepared embedding image for eigenspace training
-  * @param image Input image
-  * @param label Object label
-  * @param output_path Output directory path
-  * @param use_saturation Whether to use saturation enhancement
-  * @param morph_close_size Closing kernel size
-  * @param morph_open_size Opening kernel size
-  * @param min_area_percent Minimum region area threshold
-  * @return 0 on success, -1 on error
-  */
- int savePreparedEmbeddingImage(cv::Mat &image, const std::string &label,
-                                const std::string &output_path,
-                                bool use_saturation = false,
-                                int morph_close_size = 5,
-                                int morph_open_size = 3,
-                                float min_area_percent = 0.5);
+                             bool use_saturation,
+                             int morph_close_size,
+                             int morph_open_size,
+                             float min_area_percent);
  
  /**
   * Processes training folder and builds database
@@ -120,37 +102,4 @@
   */
  int runBatchProcessing(const std::string &base_folder_path);
  
- /**
-  * Computes projection extents from oriented bounding box
-  * Uses OBB dimensions directly for consistent cropping
-  * @param obb Oriented bounding box from cv::minAreaRect
-  * @param minE1 Output: min extent along primary axis
-  * @param maxE1 Output: max extent along primary axis
-  * @param minE2 Output: min extent along secondary axis
-  * @param maxE2 Output: max extent along secondary axis
-  * @param padding Padding to add on all sides
-  * @return 0 on success
-  */
-  int computeExtentsFromOBB(const cv::RotatedRect &obb,
-    float &minE1, float &maxE1,
-    float &minE2, float &maxE2,
-    float padding = 10.0f);
-
-/**
-* Computes projection extents along principal axes
-* @param labels Label map
-* @param region_label Region to analyze
-* @param centroid Region centroid
-* @param angle Orientation angle
-* @param minE1 Output: min extent along primary axis
-* @param maxE1 Output: max extent along primary axis
-* @param minE2 Output: min extent along secondary axis
-* @param maxE2 Output: max extent along secondary axis
-* @return 0 on success
-*/
-int computeProjectionExtents(cv::Mat &labels, int region_label,
-        cv::Point centroid, double angle,
-        float &minE1, float &maxE1,
-        float &minE2, float &maxE2);
-        
  #endif

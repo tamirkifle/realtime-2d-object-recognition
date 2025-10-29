@@ -32,6 +32,33 @@
  };
  
  /**
+  * Creates image with background removed (replaced with white)
+  * @param src Original image
+  * @param labels Label map from segmentation
+  * @param region_label Region to keep
+  * @param dst Output image with white background
+  * @return 0 on success
+  */
+ int createBackgroundRemovedImage(cv::Mat &src, cv::Mat &labels, int region_label,
+                                  cv::Mat &dst);
+ 
+ /**
+  * Computes projection extents from oriented bounding box
+  * Uses OBB dimensions directly for consistent cropping
+  * @param obb Oriented bounding box
+  * @param minE1 Output: min extent along primary axis
+  * @param maxE1 Output: max extent along primary axis
+  * @param minE2 Output: min extent along secondary axis
+  * @param maxE2 Output: max extent along secondary axis
+  * @param padding Padding to add on all sides
+  * @return 0 on success
+  */
+ int computeExtentsFromOBB(const cv::RotatedRect &obb,
+                           float &minE1, float &maxE1,
+                           float &minE2, float &maxE2,
+                           float padding);
+ 
+ /**
   * Prepares image for embedding extraction (from utilities.cpp)
   * Rotates and crops region based on orientation
   * Attribution: Bruce A. Maxwell
@@ -39,7 +66,7 @@
  void prepEmbeddingImage(cv::Mat &frame, cv::Mat &embimage, 
                          int cx, int cy, float theta, 
                          float minE1, float maxE1, float minE2, float maxE2, 
-                         int debug = 0);
+                         int debug);
  
  /**
   * Computes projection extents along principal axes
@@ -59,7 +86,7 @@
                                float &minE2, float &maxE2);
  
  /**
-  * Prepares image for eigenspace (resize to 64x64 and flatten)
+  * Prepares image for eigenspace (resize to 64x64 with aspect ratio preservation)
   * @param src Input image (any size)
   * @param dst Output flattened vector (1 x 4096)
   * @return 0 on success
@@ -75,7 +102,7 @@
   */
  int buildEigenspace(const std::vector<cv::Mat> &image_vectors,
                      EigenspaceData &eigenspace,
-                     int num_components = NUM_EIGENVALUES);
+                     int num_components);
  
  /**
   * Projects image into eigenspace

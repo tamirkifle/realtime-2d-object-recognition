@@ -219,6 +219,7 @@
      cv::Mat features_frame = frame.clone();
      std::vector<FeatureVector> feature_vectors;
      std::vector<cv::Mat> prepared_embeddings;
+     std::vector<cv::Mat> background_removed_frames;
      
      for (const auto &rs : region_stats) {
        cv::Moments moments = computeCentralMoments(labels, rs.label);
@@ -235,8 +236,12 @@
        float minE1, maxE1, minE2, maxE2;
        computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
        
+       cv::Mat clean_frame;
+       createBackgroundRemovedImage(frame, labels, rs.label, clean_frame);
+       background_removed_frames.push_back(clean_frame);
+       
        cv::Mat embimage;
-       prepEmbeddingImage(frame, embimage, rs.centroid.x, rs.centroid.y, angle,
+       prepEmbeddingImage(clean_frame, embimage, rs.centroid.x, rs.centroid.y, angle,
                          minE1, maxE1, minE2, maxE2, 0);
        
        cv::Mat image_vector;
@@ -374,8 +379,11 @@
          float minE1, maxE1, minE2, maxE2;
          computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
          
+         cv::Mat clean_frame;
+         createBackgroundRemovedImage(frame, labels, region_stats[i].label, clean_frame);
+         
          cv::Mat embimage;
-         prepEmbeddingImage(frame, embimage, region_stats[i].centroid.x, 
+         prepEmbeddingImage(clean_frame, embimage, region_stats[i].centroid.x, 
                            region_stats[i].centroid.y, angle,
                            minE1, maxE1, minE2, maxE2, 0);
          
@@ -714,8 +722,11 @@
            float minE1, maxE1, minE2, maxE2;
            computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
            
+           cv::Mat clean_frame;
+           createBackgroundRemovedImage(frame, labels, region_stats[0].label, clean_frame);
+           
            cv::Mat embimage;
-           prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
+           prepEmbeddingImage(clean_frame, embimage, region_stats[0].centroid.x,
                              region_stats[0].centroid.y, angle,
                              minE1, maxE1, minE2, maxE2, 0);
            
