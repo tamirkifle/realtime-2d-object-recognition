@@ -40,6 +40,7 @@
  #include <ctime>
  #include <iomanip>
  #include <sstream>
+#include "gui.h"
  #include "threshold.h"
  #include "morphology.h"
  #include "segmentation.h"
@@ -82,6 +83,7 @@
    cv::namedWindow("Regions", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Annotated", cv::WINDOW_AUTOSIZE);
    cv::namedWindow("Features", cv::WINDOW_AUTOSIZE);
+   cv::namedWindow("Control Panel", cv::WINDOW_AUTOSIZE);
  
    cv::Mat frame;
    bool show_threshold = true;
@@ -90,6 +92,7 @@
    bool show_annotated = true;
    bool show_features = true;
    bool show_region_info = true;
+   bool show_gui = true;
    bool classification_mode = false;
    bool eigenspace_classification_mode = false;
    bool use_saturation = false;
@@ -110,6 +113,8 @@
    EigenspaceData eigenspace;
    std::vector<EmbeddingFeature> embedding_database;
    bool eigenspace_built = false;
+   
+   ControlPanelGUI gui_panel(500, 800);
  
    std::cout << "Object Recognition System Started" << std::endl;
    std::cout << "Controls:" << std::endl;
@@ -130,6 +135,7 @@
    std::cout << "  'T' - Training mode for eigenspace (save embeddings)" << std::endl;
    std::cout << "  'E' - Toggle eigenspace classification mode" << std::endl;
    std::cout << "  's' - Save all frames" << std::endl;
+   std::cout << "  'g' - Toggle GUI control panel" << std::endl;
    std::cout << "  'a' - Toggle saturation enhancement" << std::endl;
    std::cout << "  'd' - Toggle dynamic threshold" << std::endl;
    std::cout << "  '+'/'-' - Adjust manual threshold" << std::endl;
@@ -137,6 +143,7 @@
    std::cout << "  '{'/'}' - Adjust opening size (remove noise)" << std::endl;
    std::cout << "  '<'/'>' - Adjust minimum region area %" << std::endl;
    std::cout << "  'u'/'U' - Adjust unknown object threshold" << std::endl;
+   std::cout << "\nGUI Control Panel is active - use mouse or keyboard!" << std::endl;
    
    if (!databaseExists(DATABASE_FILE)) {
      createDatabase(DATABASE_FILE);
@@ -313,6 +320,35 @@
      }
      if (eigenspace_classification_mode) {
        cv::imshow("Eigenspace Classification", eigenspace_frame);
+     }
+     
+     if (show_gui) {
+       GUIState gui_state;
+       gui_state.show_threshold = show_threshold;
+       gui_state.show_cleaned = show_cleaned;
+       gui_state.show_regions = show_regions;
+       gui_state.show_annotated = show_annotated;
+       gui_state.show_features = show_features;
+       gui_state.show_region_info = show_region_info;
+       gui_state.classification_mode = classification_mode;
+       gui_state.eigenspace_classification_mode = eigenspace_classification_mode;
+       gui_state.use_saturation = use_saturation;
+       gui_state.use_dynamic_threshold = use_dynamic;
+       gui_state.manual_threshold = manual_threshold;
+       gui_state.morph_close_size = morph_close_size;
+       gui_state.morph_open_size = morph_open_size;
+       gui_state.min_area_percent = min_area_percent;
+       gui_state.unknown_threshold = unknown_threshold;
+       gui_state.num_training_samples = database.size();
+       gui_state.num_embeddings = embedding_database.size();
+       gui_state.eigenspace_built = eigenspace_built;
+       gui_state.num_regions_detected = region_stats.size();
+       gui_state.last_classified_label = has_last_result ? last_result.label : "";
+       gui_state.last_distance = has_last_result ? last_result.distance : 0.0;
+       
+       gui_panel.update(gui_state);
+       cv::Mat control_panel = gui_panel.getPanel();
+       cv::imshow("Control Panel", control_panel);
      }
  
      char key = cv::waitKey(10);
@@ -660,6 +696,14 @@
      } else if (key == 'U') {
        unknown_threshold = std::min(5.0f, unknown_threshold + 0.1f);
        std::cout << "Unknown object threshold: " << unknown_threshold << std::endl;
+     } else if (key == 'g') {
+       show_gui = !show_gui;
+       if (!show_gui) {
+         cv::destroyWindow("Control Panel");
+       } else {
+         cv::namedWindow("Control Panel", cv::WINDOW_AUTOSIZE);
+       }
+       std::cout << "GUI Control Panel: " << (show_gui ? "ON" : "OFF") << std::endl;
      }
    }
  

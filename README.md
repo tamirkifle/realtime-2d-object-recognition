@@ -6,27 +6,115 @@
 
 ## Overview
 
-Real-time object recognition system built with C++14 and OpenCV 4.9.0. The system performs:
+Real-time object recognition system built with C++14 and OpenCV 4.9.0. Features a **professional GUI control panel** for intuitive operation. The system performs:
 - Video thresholding to separate objects from background
 - Morphological filtering for noise reduction
 - Connected components analysis for segmentation
 - Feature extraction (moments, bounding boxes, shape descriptors)
-- Nearest-neighbor classification using trained object database
+- Dual classification systems:
+  - **Baseline**: Nearest-neighbor with 7 hand-crafted features
+  - **Eigenspace**: PCA-based one-shot learning with 20 components
+- Interactive GUI for easy training, testing, and parameter adjustment
 
 ## Display Windows
 
-The system can show up to 8 simultaneous windows:
+The system features **9 simultaneous display windows** with a professional control panel:
 
+**Processing Pipeline (6 windows):**
 1. **Original** - Clean camera feed (always visible)
 2. **Thresholded** - Binary threshold result (toggle: 't')
 3. **Cleaned** - Morphologically filtered (toggle: 'm')
 4. **Regions** - Colored region map (toggle: 'r')
 5. **Annotated** - Region info overlay (toggle: 'o')
 6. **Features** - Orientation axis + oriented bbox (toggle: 'f')
+
+**Classification Comparison (2 windows):**
 7. **Baseline Classification** - Hand-crafted features, green labels (toggle: 'c')
 8. **Eigenspace Classification** - PCA embeddings, orange labels (toggle: 'E')
 
-Windows 7 and 8 enable side-by-side comparison of both classification methods.
+**Control Interface (1 window):**
+9. **Control Panel** - Interactive GUI with status and controls (toggle: 'g') ⭐
+
+### Recommended Layout:
+```
+┌─────────┬─────────┬─────────┐
+│Original │Threshold│ Cleaned │
+├─────────┼─────────┼─────────┤
+│ Regions │Annotated│Features │
+├─────────┼─────────┼─────────┤
+│Baseline │Eigenspace│Control │
+│(GREEN)  │(ORANGE) │ Panel  │
+└─────────┴─────────┴─────────┘
+```
+
+The Control Panel provides:
+- ✅ Visual workflow progress tracking
+- ✅ Real-time parameter monitoring  
+- ✅ System status indicators
+- ✅ Training/classification statistics
+- ✅ Professional presentation interface
+
+## Quick Start Guide (With GUI)
+
+### 1. Launch System
+```bash
+cd src && make && cd ../bin
+./objRecognition
+```
+
+**What you'll see:**
+- Original video window
+- Control Panel showing workflow steps (all gray initially)
+- Other processing windows (threshold, cleaned, etc.)
+
+### 2. Follow GUI Workflow Indicators
+
+The Control Panel shows a 4-step workflow. Follow the steps in order:
+
+**Step 1: Train Baseline** (Green when >0 samples)
+```
+Place object → Press 'n' → Enter "pen" → Repeat 3-5 times
+Watch "Training Samples" count increase in Status Section
+Repeat for all 5 objects
+```
+
+**Step 2: Build Eigenspace** (Green when built)
+```
+Press 'b'
+Watch "Eigenspace Built" indicator turn green in Status Section
+```
+
+**Step 3: Train Eigenspace** (Green when >0 embeddings)
+```
+Place object → Press 'T' → Enter "pen" (once per object)
+Watch "Embeddings" count increase in Status Section
+Repeat for all 5 objects (1 sample each)
+```
+
+**Step 4: Classify Objects** (Green when classifiers active)
+```
+Press 'c' for baseline
+Press 'E' for eigenspace
+Watch classifier indicators turn green in Status Section
+Test all objects and compare results!
+```
+
+### 3. Monitor Status in Real-Time
+
+The Control Panel Status Section shows:
+- Active classifiers (green circles)
+- Training database size
+- Current detections
+- Last classification result
+
+### 4. Capture Results
+
+With GUI visible, press 's' to save:
+- All processing windows
+- Classification results
+- Professional GUI screenshot showing system state
+
+Perfect for report documentation! 📸
 
 ## Target Objects
 
@@ -111,7 +199,38 @@ cd bin
 - `[/]` - Decrease/increase morphological closing size (fill holes)
 - `{/}` - Decrease/increase morphological opening size (remove noise)
 - `</>` - Decrease/increase minimum region area threshold (as % of frame)
+- `g` - **Toggle GUI control panel** (shows/hides interactive control panel)
 - `u/U` - **Decrease/increase unknown object threshold** (default 1.5)
+
+### GUI Control Panel
+
+Press `g` to toggle the interactive control panel window. The GUI displays:
+
+**Workflow Section:**
+- Visual progress indicators for 4-step workflow
+- Green checkmarks for completed steps
+- Real-time workflow guidance
+
+**View Controls Section:**
+- Toggle buttons for all 6 view windows
+- Active views highlighted in green
+- Click or use keyboard shortcuts
+
+**Parameters Section:**
+- Real-time display of all adjustable parameters
+- Current threshold mode and values
+- Morphology settings
+- Area filtering percentage
+- Unknown object threshold
+
+**System Status Section:**
+- Active classifier indicators (Baseline/Eigenspace)
+- Training database statistics
+- Embedding database statistics
+- Current region count
+- Last classification result with distance
+
+All keyboard controls remain functional when GUI is active.
 
 ## Project Structure
 
