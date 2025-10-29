@@ -43,6 +43,15 @@
  std::string extractLabelFromFilename(const std::string &filename);
  
  /**
+  * Rotates image by 90° increments
+  * @param src Input image
+  * @param dst Output rotated image
+  * @param num_rotations Number of 90° rotations (0, 1, 2, or 3)
+  * @return 0 on success
+  */
+ int rotateImage90Increments(const cv::Mat &src, cv::Mat &dst, int num_rotations);
+ 
+ /**
   * Loads all images from a directory
   * @param directory_path Path to directory
   * @param images Output vector of BatchImage structures

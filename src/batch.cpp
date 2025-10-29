@@ -37,6 +37,22 @@
    return name.substr(0, i);
  }
  
+ int rotateImage90Increments(const cv::Mat &src, cv::Mat &dst, int num_rotations) {
+   num_rotations = num_rotations % 4;
+   
+   if (num_rotations == 0) {
+     dst = src.clone();
+   } else if (num_rotations == 1) {
+     cv::rotate(src, dst, cv::ROTATE_90_CLOCKWISE);
+   } else if (num_rotations == 2) {
+     cv::rotate(src, dst, cv::ROTATE_180);
+   } else if (num_rotations == 3) {
+     cv::rotate(src, dst, cv::ROTATE_90_COUNTERCLOCKWISE);
+   }
+   
+   return 0;
+ }
+ 
  int loadImagesFromDirectory(const std::string &directory_path,
                              std::vector<BatchImage> &images) {
    images.clear();
@@ -158,7 +174,7 @@
    std::map<std::string, int> label_counts;
    
    for (auto &bi : train_images) {
-     std::cout << "Processing: " << bi.filename << " (label: " << bi.label << ")" << std::endl;
+     std::cout << "\nProcessing: " << bi.filename << " (label: " << bi.label << ")" << std::endl;
      
      FeatureVector features;
      int status = processImageForFeatures(bi.image, features, false, 5, 3, 0.5);
@@ -170,10 +186,7 @@
      
      writeFeatureToDatabase(database_path, bi.label, features);
      
-     label_counts[bi.label]++;
-     std::ostringstream embed_filename;
-     embed_filename << output_folder_path << "/train_" << bi.label 
-                    << "_" << std::setfill('0') << std::setw(3) << label_counts[bi.label] << ".jpg";
+     std::string base_filename = bi.filename.substr(0, bi.filename.find_last_of('.'));
      
      cv::Mat thresholded;
      thresholdPipeline(bi.image, thresholded, false, -1);
@@ -210,9 +223,7 @@
        computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
        
        std::cout << "  Angle: " << (angle * 180.0 / M_PI) << " deg"
-                 << ", OBB size: " << obb.size.width << "x" << obb.size.height << std::endl;
-       std::cout << "  Extents: E1[" << minE1 << ", " << maxE1 
-                 << "], E2[" << minE2 << ", " << maxE2 << "]" << std::endl;
+                 << ", OBB: " << obb.size.width << "x" << obb.size.height << std::endl;
        
        cv::Mat clean_image;
        createBackgroundRemovedImage(bi.image, labels, largest.label, clean_image);
@@ -222,20 +233,30 @@
                          largest.centroid.y, angle,
                          minE1, maxE1, minE2, maxE2, 0);
        
-       cv::imwrite(embed_filename.str(), embimage);
-       std::cout << "  Saved ROI: " << embed_filename.str() 
-                 << " (size: " << embimage.cols << "x" << embimage.rows << ")" << std::endl;
-       
-       cv::Mat image_vector;
-       prepareForEigenspace(embimage, image_vector);
-       cv::Mat final_64x64 = image_vector.reshape(1, 64);
-       final_64x64.convertTo(final_64x64, CV_8U);
-       
-       std::ostringstream debug_filename;
-       debug_filename << output_folder_path << "/debug_64x64_" << bi.label 
-                      << "_" << std::setfill('0') << std::setw(3) << label_counts[bi.label] << ".jpg";
-       cv::imwrite(debug_filename.str(), final_64x64);
-       std::cout << "  Saved 64x64: " << debug_filename.str() << std::endl;
+       for (int rotation = 0; rotation < 4; rotation++) {
+         cv::Mat rotated_embimage;
+         rotateImage90Increments(embimage, rotated_embimage, rotation);
+         
+         std::ostringstream embed_filename;
+         embed_filename << output_folder_path << "/train_" << base_filename 
+                        << "_r" << (rotation * 90) << ".jpg";
+         
+         cv::imwrite(embed_filename.str(), rotated_embimage);
+         std::cout << "  Rotation " << (rotation * 90) << "°: Saved " 
+                   << embed_filename.str() << " (" << rotated_embimage.cols 
+                   << "x" << rotated_embimage.rows << ")" << std::endl;
+         
+         cv::Mat image_vector;
+         prepareForEigenspace(rotated_embimage, image_vector);
+         cv::Mat final_64x64 = image_vector.reshape(1, 64);
+         final_64x64.convertTo(final_64x64, CV_8U);
+         
+         std::ostringstream debug_filename;
+         debug_filename << output_folder_path << "/debug_64x64_" << base_filename 
+                        << "_r" << (rotation * 90) << ".jpg";
+         cv::imwrite(debug_filename.str(), final_64x64);
+         std::cout << "    Saved 64x64: " << debug_filename.str() << std::endl;
+       }
      } else {
        std::cerr << "  Warning: No valid regions found in " << bi.filename << std::endl;
      }
@@ -328,6 +349,8 @@
                      CLASSIFIER_BASELINE);
      
      if (eigenspace_available && !embedding_database.empty()) {
+       std::cout << "  Eigenspace processing..." << std::endl;
+       
        cv::Mat thresholded;
        thresholdPipeline(bi.image, thresholded, false, -1);
        
@@ -342,6 +365,8 @@
        
        std::vector<int> valid_labels;
        filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+       
+       std::cout << "    Found " << valid_labels.size() << " valid regions" << std::endl;
        
        if (!valid_labels.empty()) {
          std::vector<RegionStats> region_stats;
@@ -382,11 +407,13 @@
          
          double confidence = computeConfidence(distance / 100.0);
          
-         std::cout << "  Eigenspace: " << predicted_label 
+         std::cout << "    Eigenspace: " << predicted_label 
                    << " (d=" << distance << ")" << std::endl;
          
          recordEvaluation(evaluation_results, bi.label, predicted_label,
                          distance, confidence, CLASSIFIER_EIGENSPACE);
+       } else {
+         std::cerr << "    Eigenspace SKIPPED: No valid regions found!" << std::endl;
        }
      }
      
@@ -462,35 +489,67 @@
      buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
      saveEigenspace(eigenspace, eigenspace_prefix);
      
-     std::cout << "Building one-shot embeddings (1 per label)..." << std::endl;
+     std::cout << "Building embeddings with 4 rotations per label..." << std::endl;
      std::vector<EmbeddingFeature> embedding_database;
      
-     for (const auto &label : result.unique_labels) {
-       std::ostringstream first_train_file;
-       first_train_file << base_folder_path << "/train_" << label << "_001.jpg";
+     DIR *embed_dir = opendir(base_folder_path.c_str());
+     if (embed_dir) {
+       struct dirent *entry;
+       std::vector<std::string> rotation_files;
        
-       cv::Mat img = cv::imread(first_train_file.str());
+       while ((entry = readdir(embed_dir)) != nullptr) {
+         std::string filename = entry->d_name;
+         if (filename.find("train_") == 0 && filename.find("_r") != std::string::npos && 
+             filename.find(".jpg") != std::string::npos) {
+           rotation_files.push_back(base_folder_path + "/" + filename);
+         }
+       }
+       closedir(embed_dir);
        
-       if (!img.empty()) {
-         cv::Mat img_vector;
-         prepareForEigenspace(img, img_vector);
+       std::sort(rotation_files.begin(), rotation_files.end());
+       
+       for (const auto &filepath : rotation_files) {
+         cv::Mat img = cv::imread(filepath);
          
-         cv::Mat projection;
-         projectIntoEigenspace(img_vector, eigenspace, projection);
-         
-         EmbeddingFeature ef;
-         ef.label = label;
-         ef.embedding = projection.clone();
-         embedding_database.push_back(ef);
-         
-         std::cout << "  Created embedding for: " << label << std::endl;
+         if (!img.empty()) {
+           std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
+           
+           size_t last_r_pos = filename.rfind("_r");
+           if (last_r_pos == std::string::npos) continue;
+           
+           std::string label_with_number = filename.substr(6, last_r_pos - 6);
+           std::string label = extractLabelFromFilename(label_with_number);
+           
+           cv::Mat img_vector;
+           prepareForEigenspace(img, img_vector);
+           
+           cv::Mat projection;
+           projectIntoEigenspace(img_vector, eigenspace, projection);
+           
+           EmbeddingFeature ef;
+           ef.label = label;
+           ef.embedding = projection.clone();
+           embedding_database.push_back(ef);
+           
+           std::cout << "  Created embedding: " << label << " (from " << filename << ")" << std::endl;
+         }
        }
      }
      
      saveEmbeddingDatabase(embedding_database, embedding_db_path);
      std::cout << "Eigenspace built with " << training_images.size() 
                << " images and " << embedding_database.size() 
-               << " one-shot embeddings saved" << std::endl;
+               << " embeddings saved" << std::endl;
+     
+     std::cout << "\nEmbedding database contents:" << std::endl;
+     std::map<std::string, int> embedding_counts;
+     for (const auto &ef : embedding_database) {
+       embedding_counts[ef.label]++;
+     }
+     for (const auto &pair : embedding_counts) {
+       std::cout << "  " << pair.first << ": " << pair.second << " embeddings" << std::endl;
+     }
+     
    } else {
      std::cout << "Skipping eigenspace (need at least 2 training images)" << std::endl;
    }
