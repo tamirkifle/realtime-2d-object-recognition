@@ -2,7 +2,7 @@
 
 ## Overview
 
-The system features a **single unified window** (1560×720 pixels) containing a 3×3 video grid and a two-column control panel. All video feeds, keyboard controls, status information, and workflow guidance are embedded in one professional interface.
+The system features a **single unified window** (1560×720 pixels) containing a 3×3 video grid and a two-column control panel. All video feeds, keyboard controls, status information, workflow guidance, database management, and error handling are embedded in one professional interface.
 
 ## Quick Access
 
@@ -31,23 +31,27 @@ The unified GUI opens automatically as the main window titled **"Object Recognit
 │  │      │      │      │   │   T Train    │  ○ Step 3    │
 │  ├──────┼──────┼──────┤   │   E Eigen    │  ○ Step 4    │
 │  │ Base │Eigen │Empty │   │              │              │
-│  │GREEN │ORANGE│      │   │  Views:      │  Params:     │
-│  └──────┴──────┴──────┘   │   t Thresh   │  Thresh:128  │
-│                            │   m Clean    │  Morph: C:5  │
-│  Cell labels at top        │   r Region   │  MinArea:0.5%│
-│  Disabled = grayed out     │   o Annot    │  UnkThr: 1.5 │
-│                            │   f Feat     │              │
+│  │GREEN │ORANGE│      │   │  Database:   │  Params:     │
+│  └──────┴──────┴──────┘   │   v Manage   │  Thresh:128  │
+│                            │              │  Morph: C:5  │
+│  Cell labels at top        │  Analysis:   │  MinArea:0.5%│
+│  Disabled = grayed out     │   x Matrix   │  UnkThr: 1.5 │
+│                            │   e Eval     │              │
 │                            │              │  Status:     │
-│                            │  Utils:      │  ● Baseline  │
-│                            │   s Save     │  ● Eigen     │
-│                            │   e Eval     │  ○ Built     │
-│                            │   x Matrix   │              │
-│                            │   v ViewDB   │  Samples: 15 │
-│                            │   p Print    │  Embeds: 5   │
-│                            │              │  Regions: 2  │
+│                            │  Views:      │  ● Baseline  │
+│                            │   t Thresh   │  ● Eigen     │
+│                            │   m Clean    │  ○ Built     │
+│                            │   r Region   │              │
+│                            │   o Annot    │  Samples: 15 │
+│                            │   f Feat     │  Embeds: 5   │
+│                            │   p Print    │  Regions: 2  │
+│                            │              │              │
+│                            │  Utils:      │  Last:       │
+│                            │   s Save     │  pen (0.23)  │
+│                            │              │              │
 │                            │  Adjust:     │              │
-│                            │   +/- Thr    │  Last:       │
-│                            │   d Dyn      │  pen (0.23)  │
+│                            │   +/- Thr    │              │
+│                            │   d Dyn      │              │
 │                            │   a Sat      │              │
 │                            │   [/] Close  │              │
 │                            │   {/} Open   │              │
@@ -97,13 +101,52 @@ The 3×3 grid contains 8 active video feeds + 1 reserved cell:
 - Lighter border
 - No video content
 
-**Example:**
-```
-Original cell:      Always shows live video
-Press 't':          Thresholded cell activates → shows binary image
-Press 't' again:    Thresholded cell → grayed out "(disabled)"
-Press 'c':          Baseline cell activates → shows GREEN classification
-```
+## Right Panel: Two-Column Layout
+
+The right panel (600px wide) is split into two columns:
+
+### Left Column (300px): Complete Controls Reference
+
+All keyboard shortcuts organized by category, always visible:
+
+**Training:**
+- `n` - Train baseline
+- `c` - Baseline classify
+- `b` - Build eigenspace
+- `T` - Train eigenspace
+- `E` - Eigen classify
+
+**Database:**
+- `v` - Manage database
+
+**Views:**
+- `t` - Toggle threshold
+- `m` - Toggle cleaned
+- `r` - Toggle regions
+- `o` - Toggle annotated
+- `f` - Toggle features
+
+**Analysis:**
+- `s` - Save frames
+- `e` - Record eval
+- `x` - Compare matrix
+- `p` - Print features
+
+**Adjust:**
+- `+/-` - Threshold
+- `d` - Dynamic thresh
+- `a` - Saturation
+- `[/]` - Close size
+- `{/}` - Open size
+- `</>` - Min area %
+- `u/U` - Unk threshold
+
+**System:**
+- `q` - Quit
+
+### Right Column (300px): Workflow + Parameters + Status
+
+#### 1. Workflow Section
 
 Visual progress tracking for the complete workflow:
 
@@ -115,29 +158,11 @@ Visual progress tracking for the complete workflow:
 ```
 
 **Indicators:**
-- **Green circle** = Step completed
-- **Gray circle** = Step not yet completed
+- **Green circle** ● = Step completed
+- **Gray circle** ○ = Step not yet completed
 - Automatically updates as you progress through training
 
-### 3. View Controls Section
-
-Grid of toggle buttons showing which windows are currently visible:
-
-```
-┌──────────────┬──────────────┐
-│ Threshold(t) │ Cleaned (m)  │
-│ Regions (r)  │ Annotated(o) │
-│ Features (f) │ RegionInfo(i)│
-└──────────────┴──────────────┘
-```
-
-**Colors:**
-- **Green** = View is active (window open)
-- **Gray** = View is inactive (window closed)
-
-**Note:** Currently display-only. Use keyboard shortcuts to toggle views.
-
-### 4. Parameters Section
+#### 2. Parameters Section
 
 Real-time display of all adjustable parameters:
 
@@ -156,7 +181,7 @@ Unknown Thresh:   1.5
 - **Min Area**: Minimum region size as percentage of frame
 - **Unknown Thresh**: Distance threshold for unknown object detection
 
-### 5. System Status Section
+#### 3. System Status Section
 
 Real-time system status and statistics:
 
@@ -173,8 +198,8 @@ Last: pen (d=0.23)         [GREEN = last classification]
 ```
 
 **Status Indicators:**
-- **Green circle** = System active
-- **Gray circle** = System inactive
+- **Green circle** ● = System active
+- **Gray circle** ○ = System inactive
 
 **Statistics:**
 - **Training Samples**: Total feature vectors in baseline database
@@ -186,30 +211,241 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - Displays label and distance value
 - Updates in real-time during classification mode
 
+## GUI Dialogs and Windows
+
+### Training Dialog (n or T key)
+
+```
+┌─────────────────────────────┐
+│   TRAINING MODE             │
+│ Enter object label:         │
+│ ┌────────────────────────┐  │
+│ │ pen___                 │  │ ← Real-time text display
+│ └────────────────────────┘  │
+│ ENTER=save  ESC=cancel      │
+│ Type: Backspace to delete   │
+└─────────────────────────────┘
+```
+
+**Features:**
+- Blue header for training mode
+- Text input box with real-time display
+- ENTER to confirm and save
+- ESC to cancel
+- Backspace to edit
+- Max 20 characters
+
+### Evaluation Dialog (e key)
+
+```
+┌─────────────────────────────┐
+│   EVALUATION MODE           │
+│ Enter TRUE label:           │
+│ ┌────────────────────────┐  │
+│ │ pen___                 │  │
+│ └────────────────────────┘  │
+│ ENTER=save  ESC=cancel      │
+│ Type: Backspace to delete   │
+└─────────────────────────────┘
+```
+
+**Features:**
+- Orange header for evaluation mode
+- Same input functionality as training
+- Records true label with predicted result
+- Automatically tracks which classifier was active
+
+### Database Management Window (v key)
+
+```
+┌─────────────────────────────────┐
+│  DATABASE MANAGEMENT            │
+│  Total samples: 15              │
+│  ┌──────────────────────────┐   │
+│  │ pen (5 samples)          │◄─ Selected (blue)
+│  │ knife (3 samples)        │   │
+│  │ comb (3 samples)         │   │
+│  │ notebook (2 samples)     │   │
+│  │ keys (2 samples)         │   │
+│  └──────────────────────────┘   │
+│                                  │
+│  Controls:                       │
+│  UP/DOWN - Navigate              │
+│  D - Delete selected label       │
+│  R - Rename selected label       │
+│  C - Clear entire database       │
+│  ESC - Close                     │
+└─────────────────────────────────┘
+```
+
+**Features:**
+- View all labels with sample counts
+- Arrow key navigation
+- Selected item highlighted in blue
+- Delete with confirmation dialog
+- Rename with text input dialog
+- Clear all with confirmation
+- Automatic database reload
+
+**Delete Confirmation:**
+```
+┌─────────────────────────────┐
+│  CONFIRM DELETE             │
+│                             │
+│  Delete all 'pen' samples?  │
+│                             │
+│  Y - Yes, delete            │
+│  N - Cancel                 │
+└─────────────────────────────┘
+```
+
+**Rename Dialog:**
+```
+┌─────────────────────────────┐
+│  RENAME LABEL               │
+│  Current: pen               │
+│  New label:                 │
+│  ┌──────────────────────┐   │
+│  │ pencil___            │   │
+│  └──────────────────────┘   │
+│  ENTER - Confirm            │
+│  ESC - Cancel               │
+└─────────────────────────────┘
+```
+
+### Confusion Matrix Comparison Window (x key)
+
+```
+┌────────────────────────────────────────────────┐
+│  CONFUSION MATRIX COMPARISON                   │
+│  Side-by-Side Classifier Performance           │
+│                                                 │
+│  ┌──────────────┐    ┌──────────────┐         │
+│  │   BASELINE   │    │  EIGENSPACE  │         │
+│  │              │    │              │         │
+│  │   5×5 Grid   │    │   5×5 Grid   │         │
+│  │   Colored    │    │   Colored    │         │
+│  │   Cells      │    │   Cells      │         │
+│  │              │    │              │         │
+│  │ Samples: 15  │    │ Samples: 15  │         │
+│  │ Acc: 93.3%   │    │ Acc: 86.7%   │         │
+│  └──────────────┘    └──────────────┘         │
+│                                                 │
+│  Press 'S' to save screenshots  |  ESC to close│
+└────────────────────────────────────────────────┘
+```
+
+**Features:**
+- Side-by-side comparison (or single matrix if only one classifier has data)
+- Each matrix labeled with classifier name
+- Color-coded cells:
+  - Green diagonal (correct classifications)
+  - Red off-diagonal (misclassifications)
+  - Gray for zero counts
+- Cell values with percentages
+- Accuracy displayed for each classifier
+- Press 'S' to save 3 screenshots
+
+**Screenshot Save Confirmation:**
+```
+┌─────────────────────────────┐
+│        SAVED!               │
+│                             │
+│     3 files saved           │
+│                             │
+│ confusion_matrix_           │
+│ comparison_20251028...jpg   │
+└─────────────────────────────┘
+```
+
+**Files saved:**
+1. `confusion_matrix_baseline_TIMESTAMP.jpg`
+2. `confusion_matrix_eigenspace_TIMESTAMP.jpg`
+3. `confusion_matrix_comparison_TIMESTAMP.jpg`
+
+### Error Dialogs
+
+All errors shown in GUI (no console monitoring needed):
+
+```
+┌─────────────────────────────┐
+│  Training Error             │
+│                             │
+│  No regions detected!       │
+│                             │
+│  Place an object in view    │
+│  and try again.             │
+│                             │
+│      ┌────┐                 │
+│      │ OK │                 │
+│      └────┘                 │
+└─────────────────────────────┘
+```
+
+**Error types handled:**
+- No regions detected (training/evaluation)
+- Database empty (classification)
+- Eigenspace not built
+- No embeddings (eigenspace classification)
+- No evaluation results
+- Multiple regions detected (info dialog)
+
+### Info Dialogs
+
+Success confirmations and notifications:
+
+```
+┌─────────────────────────────┐
+│  Eigenspace Built           │
+│                             │
+│  Eigenspace created         │
+│  successfully!              │
+│                             │
+│      ┌────┐                 │
+│      │ OK │                 │
+│      └────┘                 │
+└─────────────────────────────┘
+```
+
 ## Typical Usage Patterns
 
 ### For Training:
 1. Watch **Workflow Section** - shows what step you're on
 2. Check **System Status** - confirms samples are being saved
 3. Monitor **Regions Detected** - ensures object is visible
+4. Use **visual dialogs** for all input (no console)
 
 ### For Classification:
 1. Enable modes with 'c' and/or 'E' keys
 2. Watch **System Status** indicators turn green
 3. Monitor **Last Classification** for results
 4. Check **Regions Detected** to ensure object is segmented
+5. View both results in grid cells 7 and 8
+
+### For Database Management:
+1. Press 'v' to open manager
+2. Navigate with arrow keys
+3. Delete, rename, or clear as needed
+4. ESC to close (automatic reload)
+
+### For Performance Evaluation:
+1. Enable classifier(s)
+2. Press 'e' to record each test
+3. Press 'x' to view comparison
+4. Press 'S' to save screenshots
 
 ### For Parameter Tuning:
-1. Adjust parameters with keyboard shortcuts
+1. Adjust parameters with keyboard
 2. Watch **Parameters Section** update in real-time
-3. See immediate effect in other windows
-4. Use displayed values to document optimal settings for report
+3. See immediate effect in grid cells
+4. Document optimal values from panel for report
 
 ### For Debugging:
 1. Check **Workflow Section** - which steps are complete?
 2. Check **System Status** - are classifiers loaded?
 3. Check **Regions Detected** - is object being segmented?
 4. Check **Parameters** - are thresholds reasonable?
+5. Watch for **GUI error dialogs** - clear, actionable messages
 
 ## Keyboard Shortcuts Quick Reference
 
@@ -222,21 +458,56 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - `c` - Toggle baseline (watch "Baseline Classifier" indicator)
 - `E` - Toggle eigenspace (watch "Eigenspace Classifier" indicator)
 
+**Database:**
+- `v` - Open database manager (view, delete, rename)
+
 **Views:**
-- `t`, `m`, `r`, `o`, `f`, `i` - Toggle views (watch View Controls section)
+- `t`, `m`, `r`, `o`, `f` - Toggle views (watch grid cells)
+
+**Analysis:**
+- `e` - Record evaluation (opens dialog)
+- `x` - Show confusion matrix comparison
+- `p` - Print features to console
 
 **Parameters:**
 - `+/-`, `d`, `a`, `[/]`, `{/}`, `</>`, `u/U` - Adjust (watch Parameters section)
 
 **Utilities:**
 - `s` - Save frames
-- `p` - Print features
-- `v` - View database
-- `x` - Show confusion matrix
-- `e` - Record evaluation
-- `g` - Toggle this GUI
+- `l` - Load static image
+- `q` - Quit
 
-## Advantages of Unified GUI with Dialogs
+## Static Image Loading ('l' key)
+
+Load any image file for testing without needing a camera:
+
+```
+┌─────────────────────────────┐
+│  LOAD IMAGE                 │
+│  Enter image path:          │
+│  ┌──────────────────────┐   │
+│  │ ../test_db/train/    │   │
+│  │ compass01.png___     │   │
+│  └──────────────────────┘   │
+│  ENTER - Load               │
+│  ESC - Cancel               │
+└─────────────────────────────┘
+```
+
+**Usage:**
+1. Press 'l'
+2. Type path to image (relative to bin/, e.g., `../image_db/train/key01.png`)
+3. Press ENTER - system switches from camera to static image
+4. Process normally - all features work
+5. Press 'l' with empty path to return to camera
+
+**Use cases:**
+- Test batch images in interactive mode
+- Debug specific problematic images
+- Train from pre-captured images
+- Compare with batch mode results
+
+## Advantages of Unified GUI
 
 ### For Users:
 - ✅ **Single window** - No managing 9 separate windows
@@ -245,6 +516,8 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - ✅ **Easy screenshots** - One capture shows complete system state
 - ✅ **Visual input** - No console interruption, GUI dialogs for all input
 - ✅ **Complete reference** - All keyboard shortcuts visible in Controls panel
+- ✅ **Error handling** - Clear GUI dialogs instead of console messages
+- ✅ **Database management** - Easy visual interface for editing
 - ✅ **Professional** - Looks like production software
 
 ### For Training:
@@ -254,6 +527,7 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - ✅ **No console switching** - Stay focused on video
 - ✅ **Progress tracking** - Watch sample counts increase
 - ✅ **Workflow guidance** - Follow green indicators
+- ✅ **Database editing** - Fix mistakes without manual CSV editing
 
 ### For Classification:
 - ✅ **Side-by-side comparison** - Baseline and eigenspace in adjacent cells
@@ -261,6 +535,7 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - ✅ **Bounding boxes** - Clear visual indication of detected objects
 - ✅ **Confidence display** - Percentage + distance shown
 - ✅ **Real-time updates** - See classifications as objects move
+- ✅ **Matrix comparison** - Side-by-side performance analysis
 
 ### For Demonstrations:
 - ✅ **Clean presentation** - Unified, organized interface
@@ -268,6 +543,7 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - ✅ **Clear workflow** - Visual progress indicators guide viewers
 - ✅ **Status transparency** - All information visible
 - ✅ **Professional appearance** - Grid layout, color-coded panels
+- ✅ **Error handling** - No embarrassing console errors
 
 ### For Report:
 - ✅ **Perfect screenshots** - Grid + controls + status in one image
@@ -275,6 +551,7 @@ Last: pen (d=0.23)         [GREEN = last classification]
 - ✅ **Validation** - Proves all steps working correctly
 - ✅ **Comparison** - Both methods visible simultaneously
 - ✅ **Statistics** - Training counts, detection counts all visible
+- ✅ **Confusion matrices** - 3 screenshots (2 individual + 1 comparison)
 
 ### Technical:
 - ✅ **Efficient** - Single render call, optimized grid drawing
@@ -310,20 +587,12 @@ Press `s` key to capture everything:
 - **Content**: Full-resolution classification windows with labels
 - **Use for**: Method comparison, accuracy demonstration
 
-**Console Output:**
-```
-Saved unified GUI: unified_gui_20251028_143052.jpg
-Saved individual frames:
-  - original_20251028_143052.jpg
-  - threshold_20251028_143052.jpg
-  - cleaned_20251028_143052.jpg
-  - regions_20251028_143052.jpg
-  - annotated_20251028_143052.jpg
-  - features_20251028_143052.jpg
-  - baseline_20251028_143052.jpg (baseline classification)
-  - eigenspace_20251028_143052.jpg (eigenspace classification)
-  Found 2 regions (min area: 1152 pixels = 0.5%)
-```
+**4. Confusion Matrix Screenshots** (press 'S' in matrix window)
+- **Filenames**: 
+  - `confusion_matrix_baseline_[timestamp].jpg`
+  - `confusion_matrix_eigenspace_[timestamp].jpg`
+  - `confusion_matrix_comparison_[timestamp].jpg`
+- **Use for**: Performance analysis, report figures
 
 **One keypress** gives you everything needed for your report! 📸
 
@@ -339,6 +608,7 @@ Saved individual frames:
 - Green workflow indicator confirms progress
 - Use Controls panel reference for quick key lookup
 - Dialog provides visual feedback for typing
+- Use database manager ('v') to fix mistakes
 
 ### During Classification:
 - Enable both 'c' and 'E' to compare methods
@@ -352,12 +622,25 @@ Saved individual frames:
 - See immediate effect in grid cells
 - Document optimal values from panel for report
 
+### Database Management:
+- Press 'v' anytime to review training data
+- Delete bad samples immediately
+- Rename labels to fix typos
+- Clear all to start fresh
+
+### Error Handling:
+- All errors show in GUI dialogs
+- Read error messages carefully
+- Follow suggested fixes
+- No need to monitor console
+
 ### For Demos/Presentations:
 - All information visible in single window
 - No need to arrange multiple windows
 - Professional grid layout impresses viewers
 - Easy to explain workflow using visual indicators
 - Status panel shows system is working correctly
+- No embarrassing console errors
 
 ## Troubleshooting
 
@@ -374,16 +657,31 @@ Saved individual frames:
 - Press ESC to cancel, ENTER to confirm
 - Type normally - letters, numbers, common symbols accepted
 
+**Error message in console instead of GUI:**
+- This shouldn't happen - all errors now show in GUI
+- Report if you see console-only errors
+
 **Classification not appearing:**
 - Check Status panel: Are classifiers green?
 - Verify database has samples: Check "Samples" count
 - For eigenspace: Verify "● Built" is green
+- Error dialog will explain if something is wrong
 
 **Workflow steps not turning green:**
 - Train baseline first (Step 1) - press 'n' at least once
 - Build eigenspace (Step 2) - press 'b' after training
 - Train eigenspace (Step 3) - press 'T' at least once  
 - Enable classification (Step 4) - press 'c' and/or 'E'
+
+**Database manager shows empty:**
+- Train some samples first with 'n' key
+- Check if object_db.csv exists in data/ folder
+- Dialog will inform if database is empty
+
+**Confusion matrix doesn't show:**
+- Record evaluations first with 'e' key
+- Need at least one evaluation result
+- Error dialog will explain if no results found
 
 ## Summary
 
@@ -395,57 +693,8 @@ The unified GUI transforms the object recognition system into a professional, ea
 - **Two-column panel** organizes controls and information
 - **Real-time feedback** on all actions
 - **Professional presentation** perfect for academic demonstrations
+- **Database management** for easy editing
+- **Error handling** with clear GUI dialogs
+- **Confusion matrix comparison** for performance analysis
 
-No more juggling windows or console input - everything is visual and organized! 🎯
-
-## Technical Details
-
-**Implementation:**
-- Built using OpenCV drawing functions (no external GUI libraries)
-- Updates at video frame rate (real-time)
-- Non-blocking (doesn't interfere with main processing)
-- Lightweight (minimal performance impact)
-
-**Extensibility:**
-- New parameters: Add to Parameters Section
-- New modes: Add to Workflow Section
-- New statistics: Add to System Status Section
-- New controls: Add to View Controls Section
-
-## Tips for Best Experience
-
-1. **Window arrangement**: Arrange windows in a grid for easy viewing
-2. **Keep GUI visible**: Place Control Panel where you can always see it
-3. **Use for training**: Follow workflow steps in order
-4. **Monitor statistics**: Watch counts increase as you train
-5. **Check status**: Verify modes are enabled before testing
-
-## Future Enhancements (Extensible Design)
-
-The GUI is designed to easily accommodate:
-- Additional classification methods (e.g., SVM, Random Forest)
-- More feature types
-- Advanced parameter controls with sliders
-- Performance metrics display
-- Real-time accuracy tracking
-- Confusion matrix visualization
-- Training progress bars
-- Object category management
-- Database statistics and visualization
-
-## Troubleshooting
-
-**GUI not updating:**
-- Ensure 'g' key was pressed to enable
-- Check console for "GUI Control Panel: ON" message
-
-**Status not matching actual state:**
-- Parameters update immediately
-- Statistics update each frame
-- Some values only update on mode changes
-
-**Workflow indicators not green:**
-- Train baseline first (step 1)
-- Build eigenspace requires training images (step 2)
-- Train eigenspace requires built eigenspace (step 3)
-- Classification requires training data (step 4)
+No more juggling windows, monitoring console, or editing CSV files - everything is visual and organized! 🎯
