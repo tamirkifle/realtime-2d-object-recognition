@@ -11,14 +11,14 @@
  #include <iomanip>
  #include <vector>
  
- UnifiedGUI::UnifiedGUI(int cell_width, int cell_height, int control_panel_width)
+ UnifiedGUI::UnifiedGUI(int cell_width, int cell_height, int right_panel_width)
    : cell_width_(cell_width), cell_height_(cell_height), 
-     control_panel_width_(control_panel_width) {
+     right_panel_width_(right_panel_width) {
    
    grid_cols_ = 3;
    grid_rows_ = 3;
    
-   total_width_ = grid_cols_ * cell_width_ + control_panel_width_;
+   total_width_ = grid_cols_ * cell_width_ + right_panel_width;
    total_height_ = grid_rows_ * cell_height_;
  }
  
@@ -38,7 +38,7 @@
    output = cv::Mat(total_height_, total_width_, CV_8UC3, cv::Scalar(30, 30, 30));
    
    drawVideoGrid(output);
-   drawControlPanel(output);
+   drawRightPanel(output);
  }
  
  void UnifiedGUI::drawVideoGrid(cv::Mat &canvas) {
@@ -110,50 +110,106 @@
                cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
  }
  
- void UnifiedGUI::drawControlPanel(cv::Mat &canvas) {
+ void UnifiedGUI::drawRightPanel(cv::Mat &canvas) {
    int panel_x = grid_cols_ * cell_width_;
-   cv::Rect panel_roi(panel_x, 0, control_panel_width_, total_height_);
+   cv::Rect panel_roi(panel_x, 0, right_panel_width_, total_height_);
    cv::Mat panel = canvas(panel_roi);
    panel.setTo(cv::Scalar(40, 40, 40));
    
-   int y = 40;
+   int left_col_width = right_panel_width_ / 2;
+   int right_col_width = right_panel_width_ / 2;
    
-   cv::putText(panel, "CONTROL PANEL", cv::Point(20, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(255, 255, 255), 2);
-   y += 30;
+   cv::Mat left_col = panel(cv::Rect(0, 0, left_col_width, total_height_));
+   cv::Mat right_col = panel(cv::Rect(left_col_width, 0, right_col_width, total_height_));
    
-   cv::line(panel, cv::Point(10, y), cv::Point(control_panel_width_ - 10, y),
-            cv::Scalar(100, 100, 100), 1);
-   y += 20;
+   cv::line(panel, cv::Point(left_col_width, 0), 
+            cv::Point(left_col_width, total_height_),
+            cv::Scalar(80, 80, 80), 2);
    
-   drawWorkflowSection(panel, y);
-   y += 20;
-   drawParametersSection(panel, y);
-   y += 20;
-   drawStatusSection(panel, y);
+   int y_left = 20;
+   drawControlsSection(left_col, y_left);
+   
+   int y_right = 20;
+   drawWorkflowSection(right_col, y_right);
+   drawParametersSection(right_col, y_right);
+   drawStatusSection(right_col, y_right);
+ }
+ 
+ void UnifiedGUI::drawControlsSection(cv::Mat &panel, int &y) {
+   int col_width = panel.cols;
+   
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+                 cv::Scalar(60, 60, 80), -1);
+   cv::putText(panel, "CONTROLS", cv::Point(12, y + 14),
+               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
+   y += 40;
+   
+   drawControlItem(panel, "n", "Train baseline", y); y += 18;
+   drawControlItem(panel, "c", "Baseline classify", y); y += 18;
+   drawControlItem(panel, "b", "Build eigenspace", y); y += 18;
+   drawControlItem(panel, "T", "Train eigenspace", y); y += 18;
+   drawControlItem(panel, "E", "Eigen classify", y); y += 22;
+   
+   drawControlItem(panel, "t", "Toggle threshold", y); y += 18;
+   drawControlItem(panel, "m", "Toggle cleaned", y); y += 18;
+   drawControlItem(panel, "r", "Toggle regions", y); y += 18;
+   drawControlItem(panel, "o", "Toggle annotated", y); y += 18;
+   drawControlItem(panel, "f", "Toggle features", y); y += 22;
+   
+   drawControlItem(panel, "s", "Save frames", y); y += 18;
+   drawControlItem(panel, "e", "Record eval", y); y += 18;
+   drawControlItem(panel, "x", "Confusion matrix", y); y += 18;
+   drawControlItem(panel, "v", "View database", y); y += 18;
+   drawControlItem(panel, "p", "Print features", y); y += 22;
+   
+   drawControlItem(panel, "+/-", "Threshold", y); y += 18;
+   drawControlItem(panel, "d", "Dynamic thresh", y); y += 18;
+   drawControlItem(panel, "a", "Saturation", y); y += 18;
+   drawControlItem(panel, "[/]", "Close size", y); y += 18;
+   drawControlItem(panel, "{/}", "Open size", y); y += 18;
+   drawControlItem(panel, "</>", "Min area %", y); y += 18;
+   drawControlItem(panel, "u/U", "Unk threshold", y); y += 22;
+   
+   drawControlItem(panel, "q", "Quit", y); y += 18;
+   
+   y += 10;
+ }
+ 
+ void UnifiedGUI::drawControlItem(cv::Mat &panel, const std::string &key,
+                                   const std::string &description, int y) {
+   cv::putText(panel, key, cv::Point(12, y),
+               cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(100, 200, 255), 1);
+   
+   cv::putText(panel, description, cv::Point(55, y),
+               cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(200, 200, 200), 1);
  }
  
  void UnifiedGUI::drawWorkflowSection(cv::Mat &panel, int &y) {
-   drawSectionHeader(panel, "WORKFLOW", y);
+   int col_width = panel.cols;
+   
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+                 cv::Scalar(60, 60, 80), -1);
+   cv::putText(panel, "WORKFLOW", cv::Point(12, y + 14),
+               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
    y += 40;
    
    cv::Scalar step_complete(100, 200, 100);
    cv::Scalar step_inactive(80, 80, 80);
    
    std::vector<std::pair<std::string, bool>> steps = {
-     {"1. Train Baseline (n)", current_state_.num_training_samples > 0},
-     {"2. Build Eigenspace (b)", current_state_.eigenspace_built},
-     {"3. Train Eigenspace (T)", current_state_.num_embeddings > 0},
-     {"4. Classify (c/E)", current_state_.classification_mode || 
-                           current_state_.eigenspace_classification_mode}
+     {"1. Train Base", current_state_.num_training_samples > 0},
+     {"2. Build Eigen", current_state_.eigenspace_built},
+     {"3. Train Eigen", current_state_.num_embeddings > 0},
+     {"4. Classify", current_state_.classification_mode || 
+                     current_state_.eigenspace_classification_mode}
    };
    
    for (const auto &step : steps) {
      cv::Scalar color = step.second ? step_complete : step_inactive;
-     cv::circle(panel, cv::Point(25, y), 5, color, -1);
-     cv::circle(panel, cv::Point(25, y), 6, cv::Scalar(150, 150, 150), 1);
+     cv::circle(panel, cv::Point(20, y), 5, color, -1);
+     cv::circle(panel, cv::Point(20, y), 6, cv::Scalar(150, 150, 150), 1);
      
-     cv::putText(panel, step.first, cv::Point(38, y + 4),
+     cv::putText(panel, step.first, cv::Point(32, y + 4),
                  cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(220, 220, 220), 1);
      y += 22;
    }
@@ -162,7 +218,12 @@
  }
  
  void UnifiedGUI::drawParametersSection(cv::Mat &panel, int &y) {
-   drawSectionHeader(panel, "PARAMETERS", y);
+   int col_width = panel.cols;
+   
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+                 cv::Scalar(60, 60, 80), -1);
+   cv::putText(panel, "PARAMETERS", cv::Point(12, y + 14),
+               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
    y += 40;
    
    std::ostringstream threshold_ss;
@@ -171,85 +232,83 @@
    } else {
      threshold_ss << current_state_.manual_threshold;
    }
-   drawParameter(panel, "Threshold:", threshold_ss.str(), y);
-   y += 20;
+   drawParameter(panel, "Thresh:", threshold_ss.str(), y);
+   y += 18;
    
    std::ostringstream sat_ss;
    sat_ss << (current_state_.use_saturation ? "ON" : "OFF");
    drawParameter(panel, "Saturation:", sat_ss.str(), y);
-   y += 20;
+   y += 18;
    
    std::ostringstream morph_ss;
    morph_ss << "C:" << current_state_.morph_close_size 
             << " O:" << current_state_.morph_open_size;
-   drawParameter(panel, "Morphology:", morph_ss.str(), y);
-   y += 20;
+   drawParameter(panel, "Morph:", morph_ss.str(), y);
+   y += 18;
    
    std::ostringstream area_ss;
    area_ss << std::fixed << std::setprecision(1) 
            << current_state_.min_area_percent << "%";
    drawParameter(panel, "Min Area:", area_ss.str(), y);
-   y += 20;
+   y += 18;
    
    std::ostringstream unk_ss;
    unk_ss << std::fixed << std::setprecision(1) << current_state_.unknown_threshold;
-   drawParameter(panel, "Unk Thresh:", unk_ss.str(), y);
-   y += 20;
+   drawParameter(panel, "Unk Thr:", unk_ss.str(), y);
+   y += 18;
    
    y += 10;
  }
  
  void UnifiedGUI::drawStatusSection(cv::Mat &panel, int &y) {
-   drawSectionHeader(panel, "STATUS", y);
+   int col_width = panel.cols;
+   
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+                 cv::Scalar(60, 60, 80), -1);
+   cv::putText(panel, "STATUS", cv::Point(12, y + 14),
+               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
    y += 40;
    
    drawStatusIndicator(panel, "Baseline", current_state_.classification_mode, y);
-   y += 20;
+   y += 18;
    
    drawStatusIndicator(panel, "Eigenspace", 
                       current_state_.eigenspace_classification_mode, y);
-   y += 20;
+   y += 18;
    
-   drawStatusIndicator(panel, "Eigen Built", current_state_.eigenspace_built, y);
-   y += 30;
+   drawStatusIndicator(panel, "Built", current_state_.eigenspace_built, y);
+   y += 40;
    
    std::ostringstream train_ss;
    train_ss << "Samples: " << current_state_.num_training_samples;
    drawParameter(panel, "", train_ss.str(), y, cv::Scalar(200, 200, 200));
-   y += 20;
+   y += 18;
    
    std::ostringstream embed_ss;
-   embed_ss << "Embeddings: " << current_state_.num_embeddings;
+   embed_ss << "Embeds: " << current_state_.num_embeddings;
    drawParameter(panel, "", embed_ss.str(), y, cv::Scalar(200, 200, 200));
-   y += 20;
+   y += 18;
    
    std::ostringstream region_ss;
    region_ss << "Regions: " << current_state_.num_regions_detected;
    drawParameter(panel, "", region_ss.str(), y, cv::Scalar(200, 200, 200));
-   y += 30;
+   y += 40;
    
    if (!current_state_.last_classified_label.empty()) {
      std::ostringstream class_ss;
-     class_ss << "Last: " << current_state_.last_classified_label 
-              << " (" << std::fixed << std::setprecision(2) 
+     class_ss << current_state_.last_classified_label 
+              << " (d=" << std::fixed << std::setprecision(2) 
               << current_state_.last_distance << ")";
-     drawParameter(panel, "", class_ss.str(), y, cv::Scalar(100, 255, 100));
-     y += 20;
+     drawParameter(panel, "Last:", class_ss.str(), y, cv::Scalar(100, 255, 100));
+     y += 18;
    }
- }
- 
- void UnifiedGUI::drawSectionHeader(cv::Mat &panel, const std::string &title, int y) {
-   cv::rectangle(panel, cv::Point(5, y), cv::Point(control_panel_width_ - 5, y + 20),
-                 cv::Scalar(60, 60, 80), -1);
-   cv::putText(panel, title, cv::Point(12, y + 14),
-               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
  }
  
  void UnifiedGUI::drawParameter(cv::Mat &panel, const std::string &name, 
                                  const std::string &value, int y, cv::Scalar color) {
    std::string full_text = name.empty() ? value : name + " " + value;
-   cv::putText(panel, full_text, cv::Point(15, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.4, color, 1);
+   cv::putText(panel, full_text, cv::Point(12, y),
+               cv::FONT_HERSHEY_SIMPLEX, 0.38, color, 1);
  }
  
  void UnifiedGUI::drawStatusIndicator(cv::Mat &panel, const std::string &label, 
@@ -257,9 +316,9 @@
    cv::Scalar color = active ? 
      cv::Scalar(100, 255, 100) : cv::Scalar(80, 80, 80);
    
-   cv::circle(panel, cv::Point(20, y - 2), 5, color, -1);
-   cv::circle(panel, cv::Point(20, y - 2), 6, cv::Scalar(150, 150, 150), 1);
+   cv::circle(panel, cv::Point(17, y - 2), 5, color, -1);
+   cv::circle(panel, cv::Point(17, y - 2), 6, cv::Scalar(150, 150, 150), 1);
    
-   cv::putText(panel, label, cv::Point(32, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(220, 220, 220), 1);
+   cv::putText(panel, label, cv::Point(28, y),
+               cv::FONT_HERSHEY_SIMPLEX, 0.38, cv::Scalar(220, 220, 220), 1);
  }

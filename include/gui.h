@@ -22,7 +22,6 @@
    bool show_features;
    bool show_baseline;
    bool show_eigenspace;
-   bool show_region_info;
    bool classification_mode;
    bool eigenspace_classification_mode;
    bool use_saturation;
@@ -61,7 +60,7 @@
  private:
    int cell_width_;
    int cell_height_;
-   int control_panel_width_;
+   int right_panel_width_;
    int total_width_;
    int total_height_;
    int grid_cols_;
@@ -71,17 +70,19 @@
    GUIState current_state_;
    
    void drawVideoGrid(cv::Mat &canvas);
-   void drawControlPanel(cv::Mat &canvas);
+   void drawRightPanel(cv::Mat &canvas);
    void drawFeedCell(cv::Mat &canvas, const VideoFeed &feed, int row, int col);
+   void drawControlsSection(cv::Mat &panel, int &y);
    void drawWorkflowSection(cv::Mat &panel, int &y);
    void drawParametersSection(cv::Mat &panel, int &y);
    void drawStatusSection(cv::Mat &panel, int &y);
-   void drawSectionHeader(cv::Mat &panel, const std::string &title, int y);
    void drawParameter(cv::Mat &panel, const std::string &name, 
                       const std::string &value, int y, 
                       cv::Scalar color = cv::Scalar(255, 255, 255));
    void drawStatusIndicator(cv::Mat &panel, const std::string &label, 
                            bool active, int y);
+   void drawControlItem(cv::Mat &panel, const std::string &key,
+                       const std::string &description, int y);
  };
  
  #endif

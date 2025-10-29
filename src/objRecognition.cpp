@@ -78,7 +78,7 @@
    std::cout << "Video size: " << refS.width << " x " << refS.height << std::endl;
  
    cv::namedWindow("Object Recognition System", cv::WINDOW_NORMAL);
-   cv::resizeWindow("Object Recognition System", 1360, 720);
+   cv::resizeWindow("Object Recognition System", 1560, 720);
  
    cv::Mat frame;
    bool show_threshold = true;
@@ -88,7 +88,6 @@
    bool show_features = true;
    bool show_baseline = false;
    bool show_eigenspace = false;
-   bool show_region_info = true;
    bool classification_mode = false;
    bool eigenspace_classification_mode = false;
    bool use_saturation = false;
@@ -110,10 +109,10 @@
    std::vector<EmbeddingFeature> embedding_database;
    bool eigenspace_built = false;
    
-   UnifiedGUI gui(320, 240, 400);
+   UnifiedGUI gui(320, 240, 600);
  
    std::cout << "Object Recognition System Started" << std::endl;
-   std::cout << "Controls:" << std::endl;
+   std::cout << "\nKeyboard Controls (also shown in GUI left panel):" << std::endl;
    std::cout << "  'q' - Quit" << std::endl;
    std::cout << "  't' - Toggle threshold view" << std::endl;
    std::cout << "  'm' - Toggle morphology (cleaned) view" << std::endl;
@@ -200,7 +199,7 @@
      }
  
      cv::Mat annotated_frame = frame.clone();
-     if (show_region_info && !region_stats.empty()) {
+     if (!region_stats.empty()) {
        drawRegionInfo(annotated_frame, region_stats, true, true, true);
      }
      
@@ -319,7 +318,6 @@
      gui_state.show_features = show_features;
      gui_state.show_baseline = classification_mode;
      gui_state.show_eigenspace = eigenspace_classification_mode;
-     gui_state.show_region_info = show_region_info;
      gui_state.classification_mode = classification_mode;
      gui_state.eigenspace_classification_mode = eigenspace_classification_mode;
      gui_state.use_saturation = use_saturation;
@@ -360,9 +358,6 @@
      } else if (key == 'f') {
        show_features = !show_features;
        std::cout << "Features view: " << (show_features ? "ON" : "OFF") << std::endl;
-     } else if (key == 'i') {
-       show_region_info = !show_region_info;
-       std::cout << "Region info overlay: " << (show_region_info ? "ON" : "OFF") << std::endl;
      } else if (key == 'p') {
        std::cout << "\n========== FEATURE VECTORS ==========" << std::endl;
        for (size_t i = 0; i < feature_vectors.size(); i++) {
