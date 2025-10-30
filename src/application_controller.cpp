@@ -21,6 +21,7 @@
  #include <ctime>
  #include <dirent.h>
  #include <algorithm>
+ #include <eigenspace.h>
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -318,13 +319,14 @@
      // Classify using eigenspace embedding
      std::string predicted_label;
      double distance;
-     classifyEigenspace(projection, embedding_database_, predicted_label, distance);
+     double confidence;
+     classifyEigenspace(projection, embedding_database_, predicted_label, distance, confidence);
      
      // Save result for first region
      if (i == 0) {
        last_result_.label = predicted_label;
        last_result_.distance = distance;
-       last_result_.confidence = computeConfidence(distance / 100.0);
+       last_result_.confidence = confidence;
        has_last_result_ = true;
      }
      
@@ -332,9 +334,7 @@
      cv::Scalar color(0, 165, 255);
      cv::rectangle(eigenspace_frame, region_stats[i].bbox, color, 2);
      
-     // Compute confidence and format label
-     double confidence = computeConfidence(distance / 100.0);
-     
+     // Format label with softmax confidence
      std::ostringstream oss;
      oss << predicted_label << " (" << static_cast<int>(confidence * 100)
          << "%, d=" << std::fixed << std::setprecision(0) 

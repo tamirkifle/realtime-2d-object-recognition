@@ -171,11 +171,9 @@
          // Classify using eigenspace embeddings
          std::string predicted_label;
          double distance;
-         classifyEigenspace(projection, embedding_database, predicted_label, distance);
-         
-         // Compute confidence
-         double confidence = computeConfidence(distance / 100.0);
-         
+         double confidence;
+         classifyEigenspace(projection, embedding_database, predicted_label, distance, confidence);
+                  
          std::cout << "    Eigenspace: " << predicted_label 
                    << " (d=" << distance << ")" << std::endl;
          

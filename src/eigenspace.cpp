@@ -13,6 +13,7 @@
  #include <iostream>
  #include <fstream>
  #include <cmath>
+ #include <limits>
  
  int createBackgroundRemovedImage(cv::Mat &src, cv::Mat &labels, int region_label,
                                   cv::Mat &dst) {
@@ -189,32 +190,58 @@
      sum += diff * diff;
    }
    
-   return sum;
+   return sqrt(sum);
  }
  
  int classifyEigenspace(const cv::Mat &unknown_embedding,
                         const std::vector<EmbeddingFeature> &database,
                         std::string &predicted_label,
-                        double &distance) {
+                        double &distance,
+                        double &confidence) {
    if (database.empty()) {
      return -1;
    }
    
+   // Compute distances to all embeddings
+   std::vector<double> distances;
+   std::vector<std::string> labels;
+   
    double min_distance = std::numeric_limits<double>::max();
    std::string best_label = "";
+   int best_idx = 0;
    
-   // Find nearest neighbor in embedding space
-   for (const auto &entry : database) {
-     double d = computeEmbeddingDistance(unknown_embedding, entry.embedding);
+   for (size_t i = 0; i < database.size(); i++) {
+     double d = computeEmbeddingDistance(unknown_embedding, database[i].embedding);
+     distances.push_back(d);
+     labels.push_back(database[i].label);
      
      if (d < min_distance) {
        min_distance = d;
-       best_label = entry.label;
+       best_label = database[i].label;
+       best_idx = i;
      }
    }
    
+   // Compute softmax probabilities: p_i = exp(-d_i/T) / sum(exp(-d_j/T))
+   std::vector<double> exp_values;
+   double sum_exp = 0.0;
+   
+   for (size_t i = 0; i < distances.size(); i++) {
+     double exp_val = std::exp(-distances[i] / SOFTMAX_TEMPERATURE);
+     exp_values.push_back(exp_val);
+     sum_exp += exp_val;
+   }
+   
+   // Normalize to get probabilities
+   std::vector<double> probabilities;
+   for (size_t i = 0; i < exp_values.size(); i++) {
+     probabilities.push_back(exp_values[i] / sum_exp);
+   }
+   
+   // Return results
    predicted_label = best_label;
    distance = min_distance;
+   confidence = probabilities[best_idx];  // Probability of predicted class
    
    return 0;
  }
