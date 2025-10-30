@@ -19,6 +19,9 @@
  #include <sstream>
  #include <iomanip>
  #include <ctime>
+ #include <dirent.h>
+ #include <algorithm>
+ #include <map>
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -446,16 +449,49 @@
      return;
    }
    
-   // Load training images from train_images subdirectory
+   // Scan train_images subdirectory for all training images
    std::vector<cv::Mat> training_images;
+   std::string train_images_dir = "../data/train_images";
    
-   for (const auto &lf : database_) {
-     std::string image_file = "../data/train_images/train_" + lf.label + ".jpg";
-     cv::Mat img = cv::imread(image_file);
+   DIR *dir = opendir(train_images_dir.c_str());
+   if (!dir) {
+     showErrorDialog("Eigenspace Build Error",
+                    "Cannot open train_images directory!",
+                    "Make sure ../data/train_images/ exists.");
+     return;
+   }
+   
+   struct dirent *entry;
+   std::vector<std::string> image_files;
+   
+   // Collect all training image files (excluding debug images)
+   while ((entry = readdir(dir)) != nullptr) {
+     std::string filename = entry->d_name;
+     if (filename.find("train_") == 0 && 
+         filename.find("debug") == std::string::npos &&
+         filename.find(".jpg") != std::string::npos) {
+       image_files.push_back(train_images_dir + "/" + filename);
+     }
+   }
+   closedir(dir);
+   
+   // Sort for consistent ordering
+   std::sort(image_files.begin(), image_files.end());
+   
+   // Load and prepare each image for eigenspace
+   std::cout << "Loading " << image_files.size() << " training images from " 
+             << train_images_dir << std::endl;
+   
+   for (const auto &filepath : image_files) {
+     cv::Mat img = cv::imread(filepath);
      if (!img.empty()) {
        cv::Mat img_vector;
        prepareForEigenspace(img, img_vector);
        training_images.push_back(img_vector);
+       
+       // Extract filename for logging
+       std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
+       std::cout << "  Loaded: " << filename << std::endl;
      }
    }
    
@@ -468,6 +504,8 @@
    }
    
    // Build eigenspace using PCA
+   std::cout << "Building eigenspace from " << training_images.size() 
+             << " images..." << std::endl;
    ::buildEigenspace(training_images, eigenspace_, NUM_EIGENVALUES);
    saveEigenspace(eigenspace_, eigenspace_prefix_);
    eigenspace_built_ = true;
