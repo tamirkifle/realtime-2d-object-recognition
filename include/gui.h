@@ -37,6 +37,7 @@
    int morph_open_size;                  // Opening kernel size
    float min_area_percent;               // Minimum region area percentage
    float unknown_threshold;              // Unknown object threshold
+   float eigenspace_unknown_threshold;   // Eigenspace unknown threshold (confidence)
    int num_training_samples;             // Count of baseline samples
    int num_embeddings;                   // Count of eigenspace embeddings
    bool eigenspace_built;                // Eigenspace PCA basis exists

@@ -57,6 +57,7 @@
    std::cout << "    '{/}' - Adjust opening size" << std::endl;
    std::cout << "    '</>' - Adjust minimum area %" << std::endl;
    std::cout << "    'u/U' - Adjust unknown threshold" << std::endl;
+   std::cout << "    'i/I' - Adjust eigenspace unknown threshold" << std::endl;
    std::cout << "    'q' - Quit" << std::endl;
  }
  
@@ -191,11 +192,12 @@
    ApplicationController controller(DATABASE_FILE, EVALUATION_FILE, 
                                    EIGENSPACE_PREFIX, EMBEDDING_DB_FILE);
    UnifiedGUI gui(320, 240, 600);
-   
+
    // Initialize processing parameters
    ProcessingParameters params;
-   float unknown_threshold = 1.5f;
-   
+   float unknown_threshold = 0.7f; // Baseline unknown threshold (distance-based)
+   float eigenspace_unknown_threshold = 0.3f; // Eigenspace unknown threshold (confidence-based)
+
    // View toggle flags
    bool show_threshold = true;
    bool show_cleaned = true;
@@ -232,7 +234,8 @@
                                                       unknown_threshold);
      
      cv::Mat eigenspace = controller.createEigenspaceView(frame, processed.labels,
-                                                          processed.region_stats);
+                                                          processed.region_stats,
+                                                          eigenspace_unknown_threshold);
      
      // Update GUI with all frames
      gui.setFeed("Original", frame, true);
@@ -262,6 +265,7 @@
      gui_state.morph_open_size = params.morph_open_size;
      gui_state.min_area_percent = params.min_area_percent;
      gui_state.unknown_threshold = unknown_threshold;
+     gui_state.eigenspace_unknown_threshold = eigenspace_unknown_threshold;
      gui_state.num_training_samples = controller.getTrainingSampleCount();
      gui_state.num_embeddings = controller.getEmbeddingCount();
      gui_state.eigenspace_built = controller.isEigenspaceBuilt();
@@ -351,6 +355,10 @@
        unknown_threshold = std::max(0.5f, unknown_threshold - 0.1f);
      } else if (key == 'U') {
        unknown_threshold = std::min(5.0f, unknown_threshold + 0.1f);
+     } else if (key == 'i') {
+       eigenspace_unknown_threshold = std::max(0.1f, eigenspace_unknown_threshold - 0.05f);
+     } else if (key == 'I') {
+       eigenspace_unknown_threshold = std::min(0.9f, eigenspace_unknown_threshold + 0.05f);
      }
    }
    

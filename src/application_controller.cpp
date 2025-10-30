@@ -276,11 +276,11 @@
    
    return baseline_frame;
  }
- 
+
  cv::Mat ApplicationController::createEigenspaceView(
      cv::Mat &frame, cv::Mat &labels,
-     const std::vector<RegionStats> &region_stats) {
-   
+     const std::vector<RegionStats> &region_stats, float unknown_threshold) {
+
    cv::Mat eigenspace_frame = frame.clone();
    
    // Skip if classification not active or no data
@@ -317,13 +317,14 @@
      
      cv::Mat projection;
      projectIntoEigenspace(image_vector, eigenspace_, projection);
-     
+
      // Classify using eigenspace embedding
      std::string predicted_label;
      double distance;
      double confidence;
-     classifyEigenspace(projection, embedding_database_, predicted_label, distance, confidence);
-     
+     classifyEigenspace(projection, embedding_database_, predicted_label,
+                        distance, confidence);
+
      // Save result for first region
      if (i == 0) {
        last_result_.label = predicted_label;
@@ -331,18 +332,28 @@
        last_result_.confidence = confidence;
        has_last_result_ = true;
      }
-     
-     // Draw bounding box in orange for eigenspace
-     cv::Scalar color(0, 165, 255);
+
+     // Determine if object is unknown based on confidence threshold
+     std::string label_text;
+     cv::Scalar color;
+
+     if (confidence < unknown_threshold) {
+       label_text = "UNKNOWN";
+       color = cv::Scalar(0, 0, 255); // Red for unknown
+     } else {
+       label_text = predicted_label;
+       color = cv::Scalar(0, 165, 255); // Orange for known
+     }
+
+     // Draw bounding box
      cv::rectangle(eigenspace_frame, region_stats[i].bbox, color, 2);
-     
+
      // Format label with softmax confidence
      std::ostringstream oss;
-     oss << predicted_label << " (" << static_cast<int>(confidence * 100)
-         << "%, d=" << std::fixed << std::setprecision(0) 
-         << distance << ")";
-     std::string label_text = oss.str();
-     
+     oss << label_text << " (" << static_cast<int>(confidence * 100)
+         << "%, d=" << std::fixed << std::setprecision(0) << distance << ")";
+     label_text = oss.str();
+
      // Draw label with shadow
      cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
      
@@ -356,7 +367,7 @@
    
    return eigenspace_frame;
  }
- 
+
  void ApplicationController::handleEvaluation() {
    // Verify classification result is available
    if (!has_last_result_) {

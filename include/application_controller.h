@@ -112,8 +112,9 @@
     * @return Frame with eigenspace classification overlays
     */
    cv::Mat createEigenspaceView(cv::Mat &frame, cv::Mat &labels,
-                                const std::vector<RegionStats> &region_stats);
-   
+                                const std::vector<RegionStats> &region_stats,
+                                float unknown_threshold);
+
    /**
     * Handles evaluation workflow.
     * Prompts user for true label via GUI and records classification result.

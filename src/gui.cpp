@@ -198,6 +198,8 @@
    drawControlItem(panel, "{/}", "Open size", y); y += 18;
    drawControlItem(panel, "</>", "Min area %", y); y += 18;
    drawControlItem(panel, "u/U", "Unk threshold", y); y += 22;
+   drawControlItem(panel, "i/I", "Eig unk thr", y); y += 22;
+
    
    drawControlItem(panel, "q", "Quit", y); y += 18;
    
@@ -290,13 +292,21 @@
            << current_state_.min_area_percent << "%";
    drawParameter(panel, "Min Area:", area_ss.str(), y);
    y += 18;
-   
-   // Display unknown object threshold
+
+   // Display baseline unknown threshold
    std::ostringstream unk_ss;
-   unk_ss << std::fixed << std::setprecision(1) << current_state_.unknown_threshold;
-   drawParameter(panel, "Unk Thr:", unk_ss.str(), y);
+   unk_ss << std::fixed << std::setprecision(1)
+          << current_state_.unknown_threshold;
+   drawParameter(panel, "Base Unk:", unk_ss.str(), y);
    y += 18;
-   
+
+   // Display eigenspace unknown threshold
+   std::ostringstream eunk_ss;
+   eunk_ss << std::fixed << std::setprecision(2)
+           << current_state_.eigenspace_unknown_threshold;
+   drawParameter(panel, "Eig Unk:", eunk_ss.str(), y);
+   y += 18;
+
    y += 10;
  }
  
