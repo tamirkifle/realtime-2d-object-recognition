@@ -21,7 +21,6 @@
  #include <ctime>
  #include <dirent.h>
  #include <algorithm>
- #include <map>
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -90,24 +89,21 @@
    // Save feature vector to database
    writeFeatureToDatabase(database_path_, label, feature_vectors[0]);
    
-   // Prepare embedding image for eigenspace training
-   cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
-   double angle = computeOrientationAngle(moments);
+   // Generate timestamp for unique filenames
+   std::string timestamp = getTimestamp();
+   std::string filename_prefix = "train_" + label + "_" + timestamp;
    
-   float minE1, maxE1, minE2, maxE2;
-   computeProjectionExtents(labels, region_stats[0].label, 
-                           region_stats[0].centroid, angle,
-                           minE1, maxE1, minE2, maxE2);
+   // Use shared training image preparation logic
+   int status = prepareTrainingImages(frame, label, "../data/train_images", 
+                                      filename_prefix, false, 5, 3, 0.5);
    
-   cv::Mat embimage;
-   prepEmbeddingImage(frame, embimage, region_stats[0].centroid.x,
-                     region_stats[0].centroid.y, angle,
-                     minE1, maxE1, minE2, maxE2, 0);
-   
-   // Save embedding image to train_images subdirectory for later eigenspace building
-   std::string train_image_file = "../data/train_images/train_" + label + "_" + 
-                                  getTimestamp() + ".jpg";
-   cv::imwrite(train_image_file, embimage);
+   if (status == 0) {
+     std::cout << "Saved 4 rotated 64x64 training images for: " << label << std::endl;
+   } else {
+     showErrorDialog("Training Error",
+                    "Could not prepare training images!",
+                    "Make sure object is clearly visible.");
+   }
    
    // Reload database to update in-memory structures
    reloadDatabase();
@@ -483,15 +479,16 @@
              << train_images_dir << std::endl;
    
    for (const auto &filepath : image_files) {
-     cv::Mat img = cv::imread(filepath);
+     cv::Mat img = cv::imread(filepath, cv::IMREAD_GRAYSCALE);
      if (!img.empty()) {
-       cv::Mat img_vector;
-       prepareForEigenspace(img, img_vector);
+       // Images are already 64x64 and prepared, just flatten to vector
+       img.convertTo(img, CV_32F);
+       cv::Mat img_vector = img.reshape(1, 1);
        training_images.push_back(img_vector);
        
        // Extract filename for logging
        std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
-       std::cout << "  Loaded: " << filename << std::endl;
+       std::cout << "  Loaded: " << filename << " (" << img.cols << "x" << img.rows << ")" << std::endl;
      }
    }
    

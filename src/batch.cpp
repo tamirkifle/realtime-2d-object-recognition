@@ -77,10 +77,11 @@
      
      // Load and prepare each image for eigenspace
      for (const auto &filepath : train_files) {
-       cv::Mat img = cv::imread(filepath);
+       cv::Mat img = cv::imread(filepath, cv::IMREAD_GRAYSCALE);
        if (!img.empty()) {
-         cv::Mat img_vector;
-         prepareForEigenspace(img, img_vector);
+         // Images are already 64x64 and prepared, just flatten to vector
+         img.convertTo(img, CV_32F);
+         cv::Mat img_vector = img.reshape(1, 1);
          training_images.push_back(img_vector);
        }
      }
@@ -139,14 +140,15 @@
          
          // Project each rotation into eigenspace
          for (const auto &filepath : files) {
-           cv::Mat img = cv::imread(filepath);
+           cv::Mat img = cv::imread(filepath, cv::IMREAD_GRAYSCALE);
            
            if (!img.empty()) {
-             cv::Mat img_vector;
-             prepareForEigenspace(img, img_vector);
+             // Images are already 64x64 and prepared, just flatten and project
+             img.convertTo(img, CV_32F);
+             cv::Mat image_vector = img.reshape(1, 1);
              
              cv::Mat projection;
-             projectIntoEigenspace(img_vector, eigenspace, projection);
+             projectIntoEigenspace(image_vector, eigenspace, projection);
              
              rotation_embeddings.push_back(projection);
            }

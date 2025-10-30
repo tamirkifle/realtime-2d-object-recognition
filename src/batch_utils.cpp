@@ -6,17 +6,20 @@
  * Purpose: Implementation of batch processing utility functions.
  * Provides common operations for directory scanning, image loading,
  * label extraction, rotation augmentation, feature extraction, and
- * directory management.
+ *64x64 training image preparation for eigenspace.
  */
 
  #include "batch_utils.h"
  #include "threshold.h"
  #include "morphology.h"
  #include "segmentation.h"
+ #include "features.h"
+ #include "eigenspace.h"
  #include <iostream>
  #include <dirent.h>
  #include <algorithm>
  #include <sys/stat.h>
+ #include <sstream>
  
  int createDirectoryIfNotExists(const std::string &path) {
    struct stat info;
@@ -186,6 +189,98 @@
    
    extractFeatures(labels, largest.label, largest.bbox, 
                   largest.centroid, largest.area, features);
+   
+   return 0;
+ }
+ 
+ int prepareTrainingImages(cv::Mat &image,
+                          const std::string &label,
+                          const std::string &output_dir,
+                          const std::string &filename_prefix,
+                          bool use_saturation,
+                          int morph_close_size,
+                          int morph_open_size,
+                          float min_area_percent) {
+   
+   // Threshold image to separate object from background
+   cv::Mat thresholded;
+   thresholdPipeline(image, thresholded, use_saturation, -1);
+   
+   // Clean up binary image with morphological operations
+   cv::Mat cleaned;
+   morphCleanup(thresholded, cleaned, morph_close_size, morph_open_size);
+   
+   // Segment image into regions
+   cv::Mat labels, stats, centroids;
+   connectedComponents(cleaned, labels, stats, centroids);
+   
+   // Filter regions by minimum area
+   int total_pixels = image.rows * image.cols;
+   int min_region_area = static_cast<int>(total_pixels * min_area_percent / 100.0);
+   
+   std::vector<int> valid_labels;
+   filterRegionsByArea(labels, stats, min_region_area, valid_labels);
+   
+   if (valid_labels.empty()) {
+     std::cerr << "  Warning: No valid regions found" << std::endl;
+     return -1;
+   }
+   
+   // Extract statistics for valid regions
+   std::vector<RegionStats> region_stats;
+   extractRegionStats(labels, stats, centroids, valid_labels, region_stats);
+   
+   // Sort by area to get largest region
+   std::sort(region_stats.begin(), region_stats.end(),
+             [](const RegionStats &a, const RegionStats &b) {
+               return a.area > b.area;
+             });
+   
+   RegionStats largest = region_stats[0];
+   
+   // Compute orientation using central moments
+   cv::Moments moments = computeCentralMoments(labels, largest.label);
+   double angle = computeOrientationAngle(moments);
+   cv::RotatedRect obb = computeOrientedBoundingBox(labels, largest.label,
+                                                     largest.centroid, angle);
+   
+   // Compute projection extents from OBB for consistent cropping
+   float minE1, maxE1, minE2, maxE2;
+   computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
+   
+   std::cout << "  Angle: " << (angle * 180.0 / M_PI) << " deg"
+             << ", OBB: " << obb.size.width << "x" << obb.size.height << std::endl;
+   
+   // Create clean image with background removed
+   cv::Mat clean_image;
+   createBackgroundRemovedImage(image, labels, largest.label, clean_image);
+   
+   // Prepare embedding image (rotated and cropped)
+   cv::Mat embimage;
+   prepEmbeddingImage(clean_image, embimage, largest.centroid.x,
+                     largest.centroid.y, angle,
+                     minE1, maxE1, minE2, maxE2, 0);
+   
+   // Generate 4 rotated 64x64 versions ready for eigenspace PCA
+   for (int rotation = 0; rotation < 4; rotation++) {
+     cv::Mat rotated_embimage;
+     rotateImage90Increments(embimage, rotated_embimage, rotation);
+     
+     // Prepare for eigenspace (resize to 64x64)
+     cv::Mat image_vector;
+     prepareForEigenspace(rotated_embimage, image_vector);
+     cv::Mat final_64x64 = image_vector.reshape(1, 64);
+     final_64x64.convertTo(final_64x64, CV_8U);
+     
+     // Save 64x64 prepared image as primary training file
+     std::ostringstream train_filename;
+     train_filename << output_dir << "/" << filename_prefix 
+                    << "_r" << (rotation * 90) << ".jpg";
+     
+     cv::imwrite(train_filename.str(), final_64x64);
+     std::cout << "  Rotation " << (rotation * 90) << "°: Saved 64x64 " 
+               << train_filename.str() << std::endl;
+   }
    
    return 0;
  }

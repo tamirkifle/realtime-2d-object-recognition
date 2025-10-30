@@ -6,7 +6,8 @@
  * Purpose: Utility functions for batch processing operations.
  * Provides common functionality for loading images from directories,
  * extracting features from images, rotating images for augmentation,
- * parsing filenames for object labels, and directory management.
+ * parsing filenames for object labels, directory management, and
+ * preparing 64x64 training images for eigenspace.
  */
 
  #ifndef BATCH_UTILS_H
@@ -93,5 +94,30 @@
                              int morph_close_size,
                              int morph_open_size,
                              float min_area_percent);
+ 
+ /**
+  * Prepares 64x64 training images with 4-way rotation augmentation.
+  * Complete pipeline: segments region, computes orientation, creates clean
+  * background-removed image, generates 4 rotations, prepares for eigenspace,
+  * and saves as 64x64 grayscale images ready for PCA.
+  * 
+  * @param image Input image containing object
+  * @param label Object label for filename generation
+  * @param output_dir Directory to save training images
+  * @param filename_prefix Prefix for output files (e.g., "train_spoon01" or "train_spoon_TIMESTAMP")
+  * @param use_saturation Whether to use saturation enhancement in thresholding
+  * @param morph_close_size Closing kernel size for morphological cleanup
+  * @param morph_open_size Opening kernel size for morphological cleanup
+  * @param min_area_percent Minimum region area as percentage of frame
+  * @return 0 on success, -1 if no valid region found
+  */
+ int prepareTrainingImages(cv::Mat &image, 
+                          const std::string &label,
+                          const std::string &output_dir,
+                          const std::string &filename_prefix,
+                          bool use_saturation = false,
+                          int morph_close_size = 5,
+                          int morph_open_size = 3,
+                          float min_area_percent = 0.5f);
  
  #endif
