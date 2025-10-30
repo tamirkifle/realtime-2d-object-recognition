@@ -80,13 +80,13 @@
            cv::rectangle(canvas, cv::Point(x, y), 
                         cv::Point(x + cell_width_, y + cell_height_),
                         cv::Scalar(80, 80, 80), 2);
-           
-           std::string label = (feed_name == "Empty") ? "" : feed_name + " (disabled)";
+
+           std::string label =
+               (feed_name == "Empty") ? "" : feed_name + " (disabled)";
            if (!label.empty()) {
-             cv::putText(canvas, label, 
-                        cv::Point(x + 10, y + cell_height_ / 2),
-                        cv::FONT_HERSHEY_SIMPLEX, 0.6, 
-                        cv::Scalar(100, 100, 100), 1);
+             cv::putText(canvas, label, cv::Point(x + 15, y + cell_height_ / 2),
+                         cv::FONT_HERSHEY_SIMPLEX, 0.75,
+                         cv::Scalar(100, 100, 100), 2);
            }
          }
        }
@@ -99,14 +99,15 @@
                                 int row, int col) {
    int x = col * cell_width_;
    int y = row * cell_height_;
-   
+
    // Resize frame to fit cell (minus title bar)
    cv::Mat resized;
-   cv::resize(feed.frame, resized, cv::Size(cell_width_ - 4, cell_height_ - 30));
-   
+   cv::resize(feed.frame, resized,
+              cv::Size(cell_width_ - 6, cell_height_ - 40));
+
    // Copy frame into cell
-   cv::Rect roi(x + 2, y + 28, cell_width_ - 4, cell_height_ - 30);
-   
+   cv::Rect roi(x + 3, y + 37, cell_width_ - 6, cell_height_ - 40);
+
    if (resized.channels() == 1) {
      cv::Mat colored;
      cv::cvtColor(resized, colored, cv::COLOR_GRAY2BGR);
@@ -119,13 +120,13 @@
    cv::rectangle(canvas, cv::Point(x, y), 
                 cv::Point(x + cell_width_, y + cell_height_),
                 cv::Scalar(100, 100, 100), 2);
-   
+
    // Draw title bar
-   cv::rectangle(canvas, cv::Point(x, y), cv::Point(x + cell_width_, y + 26),
-                cv::Scalar(60, 60, 80), -1);
-   
-   cv::putText(canvas, feed.name, cv::Point(x + 8, y + 18),
-               cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
+   cv::rectangle(canvas, cv::Point(x, y), cv::Point(x + cell_width_, y + 34),
+                 cv::Scalar(60, 60, 80), -1);
+
+   cv::putText(canvas, feed.name, cv::Point(x + 10, y + 24),
+               cv::FONT_HERSHEY_SIMPLEX, 0.65, cv::Scalar(255, 255, 255), 2);
  }
  
  void UnifiedGUI::drawRightPanel(cv::Mat &canvas) {
@@ -159,17 +160,17 @@
  
  void UnifiedGUI::drawControlsSection(cv::Mat &panel, int &y) {
    int col_width = panel.cols;
-   
+
    // Draw section header
-   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 28),
                  cv::Scalar(60, 60, 80), -1);
-   cv::putText(panel, "CONTROLS", cv::Point(12, y + 14),
-               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
-   y += 40;
-   
+   cv::putText(panel, "CONTROLS", cv::Point(15, y + 20),
+               cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 2);
+   y += 50;
+
    // Training & classification controls
-   drawControlItem(panel, "n", "Train baseline", y); y += 18;
-   drawControlItem(panel, "c", "Baseline classify", y); y += 18;
+   drawControlItem(panel, "n", "Train baseline", y); y += 24;
+   drawControlItem(panel, "c", "Baseline classify", y); y += 24;
    drawControlItem(panel, "b", "Build eigenspace", y); y += 18;
    drawControlItem(panel, "T", "Train eigenspace", y); y += 18;
    drawControlItem(panel, "E", "Eigen classify", y); y += 22;
@@ -207,28 +208,28 @@
    
    y += 10;
  }
- 
+
  void UnifiedGUI::drawControlItem(cv::Mat &panel, const std::string &key,
-                                   const std::string &description, int y) {
+                                  const std::string &description, int y) {
    // Draw key in highlight color
-   cv::putText(panel, key, cv::Point(12, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(100, 200, 255), 1);
-   
+   cv::putText(panel, key, cv::Point(15, y), cv::FONT_HERSHEY_SIMPLEX, 0.48,
+               cv::Scalar(100, 200, 255), 1);
+
    // Draw description in standard color
-   cv::putText(panel, description, cv::Point(55, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(200, 200, 200), 1);
+   cv::putText(panel, description, cv::Point(70, y), cv::FONT_HERSHEY_SIMPLEX,
+               0.48, cv::Scalar(200, 200, 200), 1);
  }
- 
+
  void UnifiedGUI::drawWorkflowSection(cv::Mat &panel, int &y) {
    int col_width = panel.cols;
-   
+
    // Draw section header
-   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 28),
                  cv::Scalar(60, 60, 80), -1);
-   cv::putText(panel, "WORKFLOW", cv::Point(12, y + 14),
-               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
-   y += 40;
-   
+   cv::putText(panel, "WORKFLOW", cv::Point(15, y + 20),
+               cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 2);
+   y += 50;
+
    // Define workflow steps with completion criteria
    cv::Scalar step_complete(100, 200, 100);
    cv::Scalar step_inactive(80, 80, 80);
@@ -240,31 +241,31 @@
      {"4. Classify", current_state_.classification_mode || 
                      current_state_.eigenspace_classification_mode}
    };
-   
+
    // Draw each workflow step with status indicator
    for (const auto &step : steps) {
      cv::Scalar color = step.second ? step_complete : step_inactive;
-     cv::circle(panel, cv::Point(20, y), 5, color, -1);
-     cv::circle(panel, cv::Point(20, y), 6, cv::Scalar(150, 150, 150), 1);
-     
-     cv::putText(panel, step.first, cv::Point(32, y + 4),
-                 cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(220, 220, 220), 1);
-     y += 22;
+     cv::circle(panel, cv::Point(25, y), 7, color, -1);
+     cv::circle(panel, cv::Point(25, y), 8, cv::Scalar(150, 150, 150), 1);
+
+     cv::putText(panel, step.first, cv::Point(40, y + 5),
+                 cv::FONT_HERSHEY_SIMPLEX, 0.52, cv::Scalar(220, 220, 220), 1);
+     y += 30;
    }
-   
-   y += 10;
+
+   y += 15;
  }
  
  void UnifiedGUI::drawParametersSection(cv::Mat &panel, int &y) {
    int col_width = panel.cols;
-   
+
    // Draw section header
-   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 28),
                  cv::Scalar(60, 60, 80), -1);
-   cv::putText(panel, "PARAMETERS", cv::Point(12, y + 14),
-               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
-   y += 40;
-   
+   cv::putText(panel, "PARAMETERS", cv::Point(15, y + 20),
+               cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 2);
+   y += 50;
+
    // Display threshold setting
    std::ostringstream threshold_ss;
    if (current_state_.use_dynamic_threshold) {
@@ -321,18 +322,18 @@
  
  void UnifiedGUI::drawStatusSection(cv::Mat &panel, int &y) {
    int col_width = panel.cols;
-   
+
    // Draw section header
-   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 20),
+   cv::rectangle(panel, cv::Point(5, y), cv::Point(col_width - 5, y + 28),
                  cv::Scalar(60, 60, 80), -1);
-   cv::putText(panel, "STATUS", cv::Point(12, y + 14),
-               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
-   y += 40;
-   
-   // Draw classifier status indicators
-   drawStatusIndicator(panel, "Baseline", current_state_.classification_mode, y);
-   y += 18;
-   
+   cv::putText(panel, "STATUS", cv::Point(15, y + 20), cv::FONT_HERSHEY_SIMPLEX,
+               0.6, cv::Scalar(255, 255, 255), 2);
+   y += 50;
+
+   drawStatusIndicator(panel, "Baseline", current_state_.classification_mode,
+                       y);
+   y += 24;
+
    drawStatusIndicator(panel, "Eigenspace", 
                       current_state_.eigenspace_classification_mode, y);
    y += 18;
@@ -366,29 +367,30 @@
      y += 18;
    }
  }
- 
- void UnifiedGUI::drawParameter(cv::Mat &panel, const std::string &name, 
-                                 const std::string &value, int y, cv::Scalar color) {
+
+ void UnifiedGUI::drawParameter(cv::Mat &panel, const std::string &name,
+                                const std::string &value, int y,
+                                cv::Scalar color) {
    std::string full_text = name.empty() ? value : name + " " + value;
-   cv::putText(panel, full_text, cv::Point(12, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.38, color, 1);
+   cv::putText(panel, full_text, cv::Point(15, y), cv::FONT_HERSHEY_SIMPLEX,
+               0.50, color, 1);
  }
- 
- void UnifiedGUI::drawStatusIndicator(cv::Mat &panel, const std::string &label, 
+
+ void UnifiedGUI::drawStatusIndicator(cv::Mat &panel, const std::string &label,
                                       bool active, int y) {
    // Choose color based on active state
-   cv::Scalar color = active ? 
-     cv::Scalar(100, 255, 100) : cv::Scalar(80, 80, 80);
-   
+   cv::Scalar color =
+       active ? cv::Scalar(100, 255, 100) : cv::Scalar(80, 80, 80);
+
    // Draw status circle
-   cv::circle(panel, cv::Point(17, y - 2), 5, color, -1);
-   cv::circle(panel, cv::Point(17, y - 2), 6, cv::Scalar(150, 150, 150), 1);
-   
+   cv::circle(panel, cv::Point(22, y - 3), 7, color, -1);
+   cv::circle(panel, cv::Point(22, y - 3), 8, cv::Scalar(150, 150, 150), 1);
+
    // Draw label text
-   cv::putText(panel, label, cv::Point(28, y),
-               cv::FONT_HERSHEY_SIMPLEX, 0.38, cv::Scalar(220, 220, 220), 1);
+   cv::putText(panel, label, cv::Point(36, y), cv::FONT_HERSHEY_SIMPLEX, 0.50,
+               cv::Scalar(220, 220, 220), 1);
  }
- 
+
  void showErrorDialog(const std::string &title, 
                       const std::string &message,
                       const std::string &details) {

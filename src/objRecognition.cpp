@@ -186,13 +186,13 @@
    
    // Create main window
    cv::namedWindow("Object Recognition System", cv::WINDOW_NORMAL);
-   cv::resizeWindow("Object Recognition System", 1560, 720);
+   cv::resizeWindow("Object Recognition System", 1920, 1080);
    
    // Initialize processing components
    VideoProcessor processor;
    ApplicationController controller(DATABASE_FILE, EVALUATION_FILE, 
                                    EIGENSPACE_PREFIX, EMBEDDING_DB_FILE);
-   UnifiedGUI gui(320, 240, 600);
+   UnifiedGUI gui(400, 360, 720);
 
    // Initialize processing parameters
    ProcessingParameters params;
