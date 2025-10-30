@@ -61,8 +61,9 @@
  }
  
  /**
-  * Saves all active video frames to screenshots/ subdirectory with timestamp.
-  * Includes unified GUI screenshot plus individual frame captures.
+  * Saves all video frames to screenshots/ subdirectory with timestamp.
+  * Includes unified GUI screenshot plus all individual frame captures.
+  * Always saves baseline and eigenspace views regardless of classifier state.
   * 
   * @param timestamp Timestamp string for filenames
   * @param unified_display Complete GUI screenshot
@@ -72,14 +73,11 @@
   * @param features Features visualization frame
   * @param baseline Baseline classification frame
   * @param eigenspace Eigenspace classification frame
-  * @param show_baseline Whether baseline classifier is active
-  * @param show_eigenspace Whether eigenspace classifier is active
   */
  void saveAllFrames(const std::string &timestamp, cv::Mat &unified_display,
                     cv::Mat &frame, const ProcessedFrame &processed,
                     cv::Mat &annotated, cv::Mat &features,
-                    cv::Mat &baseline, cv::Mat &eigenspace,
-                    bool show_baseline, bool show_eigenspace) {
+                    cv::Mat &baseline, cv::Mat &eigenspace) {
    
    // Save all screenshots to screenshots/ subdirectory
    cv::imwrite("screenshots/unified_gui_" + timestamp + ".jpg", unified_display);
@@ -89,17 +87,10 @@
    cv::imwrite("screenshots/regions_" + timestamp + ".jpg", processed.region_map);
    cv::imwrite("screenshots/annotated_" + timestamp + ".jpg", annotated);
    cv::imwrite("screenshots/features_" + timestamp + ".jpg", features);
+   cv::imwrite("screenshots/baseline_" + timestamp + ".jpg", baseline);
+   cv::imwrite("screenshots/eigenspace_" + timestamp + ".jpg", eigenspace);
    
-   std::cout << "Saved frames to screenshots/ (timestamp: " << timestamp << ")" << std::endl;
-   
-   // Save classification frames if active
-   if (show_baseline) {
-     cv::imwrite("screenshots/baseline_" + timestamp + ".jpg", baseline);
-   }
-   
-   if (show_eigenspace) {
-     cv::imwrite("screenshots/eigenspace_" + timestamp + ".jpg", eigenspace);
-   }
+   std::cout << "Saved 9 frames to screenshots/ (timestamp: " << timestamp << ")" << std::endl;
  }
  
  /**
@@ -333,8 +324,7 @@
      } else if (key == 's') {
        std::string timestamp = getTimestamp();
        saveAllFrames(timestamp, unified_display, frame, processed,
-                    annotated, features, baseline, eigenspace,
-                    controller.isBaselineActive(), controller.isEigenspaceActive());
+                    annotated, features, baseline, eigenspace);
      } else if (key == 'l') {
        handleStaticImageLoad(use_camera, static_frame);
      } else if (key == 'a') {
