@@ -43,13 +43,13 @@
    std::vector<double> variances(7, 0.0);
    
    for (const auto &lf : database) {
-     variances[0] += std::pow(lf.features.percent_filled - means[0], 2);
-     variances[1] += std::pow(lf.features.aspect_ratio - means[1], 2);
-     variances[2] += std::pow(lf.features.hu_moment_1 - means[2], 2);
-     variances[3] += std::pow(lf.features.hu_moment_2 - means[3], 2);
-     variances[4] += std::pow(lf.features.hu_moment_3 - means[4], 2);
-     variances[5] += std::pow(lf.features.compactness - means[5], 2);
-     variances[6] += std::pow(lf.features.extent - means[6], 2);
+     variances[0] += (lf.features.percent_filled - means[0]) * (lf.features.percent_filled - means[0]);
+     variances[1] += (lf.features.aspect_ratio - means[1]) * (lf.features.aspect_ratio - means[1]);
+     variances[2] += (lf.features.hu_moment_1 - means[2]) * (lf.features.hu_moment_1 - means[2]);
+     variances[3] += (lf.features.hu_moment_2 - means[3]) * (lf.features.hu_moment_2 - means[3]);
+     variances[4] += (lf.features.hu_moment_3 - means[4]) * (lf.features.hu_moment_3 - means[4]);
+     variances[5] += (lf.features.compactness - means[5]) * (lf.features.compactness - means[5]);
+     variances[6] += (lf.features.extent - means[6]) * (lf.features.extent - means[6]);
    }
    
    // Compute standard deviation with minimum threshold
