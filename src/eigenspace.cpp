@@ -192,16 +192,15 @@
    
    return sqrt(sum);
  }
- 
+
  int classifyEigenspace(const cv::Mat &unknown_embedding,
                         const std::vector<EmbeddingFeature> &database,
-                        std::string &predicted_label,
-                        double &distance,
-                        double &confidence) {
+                        std::string &predicted_label, double &distance,
+                        double &confidence, double temperature) {
    if (database.empty()) {
      return -1;
    }
-   
+
    // Compute distances to all embeddings
    std::vector<double> distances;
    std::vector<std::string> labels;
@@ -221,17 +220,19 @@
        best_idx = i;
      }
    }
-   
-   // Compute softmax probabilities: p_i = exp(-d_i/T) / sum(exp(-d_j/T))
+
+   // Compute softmax probabilities over all distances
+   // Formula: p_i = exp(-d_i/T) / sum_j(exp(-d_j/T))
+   // Temperature controls confidence spread (higher = less peaked)
    std::vector<double> exp_values;
    double sum_exp = 0.0;
-   
+
    for (size_t i = 0; i < distances.size(); i++) {
-     double exp_val = std::exp(-distances[i] / SOFTMAX_TEMPERATURE);
+     double exp_val = std::exp(-distances[i] / temperature);
      exp_values.push_back(exp_val);
      sum_exp += exp_val;
    }
-   
+
    // Normalize to get probabilities
    std::vector<double> probabilities;
    for (size_t i = 0; i < exp_values.size(); i++) {
@@ -245,7 +246,7 @@
    
    return 0;
  }
- 
+
  int saveEigenspace(const EigenspaceData &eigenspace, const std::string &prefix) {
    cv::FileStorage fs(prefix + "_eigenspace.yml", cv::FileStorage::WRITE);
    

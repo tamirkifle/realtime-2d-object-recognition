@@ -199,6 +199,8 @@
    drawControlItem(panel, "</>", "Min area %", y); y += 18;
    drawControlItem(panel, "u/U", "Unk threshold", y); y += 22;
    drawControlItem(panel, "i/I", "Eig unk thr", y); y += 22;
+   drawControlItem(panel, "y/Y", "Softmax temp", y); y += 22;
+
 
    
    drawControlItem(panel, "q", "Quit", y); y += 18;
@@ -305,6 +307,13 @@
    eunk_ss << std::fixed << std::setprecision(2)
            << current_state_.eigenspace_unknown_threshold;
    drawParameter(panel, "Eig Unk:", eunk_ss.str(), y);
+   y += 18;
+
+   // Display softmax temperature
+   std::ostringstream temp_ss;
+   temp_ss << std::fixed << std::setprecision(0)
+           << current_state_.softmax_temperature;
+   drawParameter(panel, "Softmax T:", temp_ss.str(), y);
    y += 18;
 
    y += 10;

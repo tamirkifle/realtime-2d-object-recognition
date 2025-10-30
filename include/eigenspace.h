@@ -19,7 +19,8 @@
  
  #define EIGENSPACE_SIZE 64          // Dimension of square embedding images
  #define NUM_EIGENVALUES 20          // Number of principal components to retain
- #define SOFTMAX_TEMPERATURE 1000.0  // Temperature for softmax (tunable)
+ #define DEFAULT_SOFTMAX_TEMPERATURE 1000.0  // Default temperature for softmax
+ 
  /**
   * Structure containing eigenspace representation (PCA basis).
   */
@@ -168,10 +169,10 @@
   */
  int classifyEigenspace(const cv::Mat &unknown_embedding,
                         const std::vector<EmbeddingFeature> &database,
-                        std::string &predicted_label,
-                        double &distance,
-                        double &confidence);
- 
+                        std::string &predicted_label, double &distance,
+                        double &confidence,
+                        double temperature = DEFAULT_SOFTMAX_TEMPERATURE);
+
  /**
   * Saves eigenspace to YAML file.
   * Stores mean image, eigenvectors, eigenvalues, and component count.

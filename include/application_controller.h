@@ -113,7 +113,9 @@
     */
    cv::Mat createEigenspaceView(cv::Mat &frame, cv::Mat &labels,
                                 const std::vector<RegionStats> &region_stats,
-                                float unknown_threshold);
+                                float unknown_threshold,
+                                double softmax_temperature);
+
 
    /**
     * Handles evaluation workflow.

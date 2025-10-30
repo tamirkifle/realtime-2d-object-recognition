@@ -153,27 +153,47 @@
          // Create clean image with background removed
          cv::Mat clean_image;
          createBackgroundRemovedImage(bi.image, labels, largest.label, clean_image);
-         
+
          // Prepare embedding image
          cv::Mat embimage;
          prepEmbeddingImage(clean_image, embimage, largest.centroid.x,
-                           largest.centroid.y, angle,
-                           minE1, maxE1, minE2, maxE2, 0);
-         
-         // Prepare for eigenspace projection
-         cv::Mat image_vector;
-         prepareForEigenspace(embimage, image_vector);
-         
-         // Project into eigenspace
-         cv::Mat projection;
-         projectIntoEigenspace(image_vector, eigenspace, projection);
-         
-         // Classify using eigenspace embeddings
+                            largest.centroid.y, angle, minE1, maxE1, minE2,
+                            maxE2, 0);
+
+         // Generate 4 rotations and average embeddings (consistent with
+         // training)
+         std::vector<cv::Mat> rotation_embeddings;
+
+         for (int rotation = 0; rotation < 4; rotation++) {
+           cv::Mat rotated_embimage;
+           rotateImage90Increments(embimage, rotated_embimage, rotation);
+
+           // Prepare for eigenspace (resize to 64x64)
+           cv::Mat image_vector;
+           prepareForEigenspace(rotated_embimage, image_vector);
+
+           // Project into eigenspace
+           cv::Mat projection;
+           projectIntoEigenspace(image_vector, eigenspace, projection);
+
+           rotation_embeddings.push_back(projection);
+         }
+
+         // Average the 4 rotation embeddings
+         cv::Mat averaged_embedding =
+             cv::Mat::zeros(1, rotation_embeddings[0].cols, CV_32F);
+         for (const auto &emb : rotation_embeddings) {
+           averaged_embedding += emb;
+         }
+         averaged_embedding /= 4.0f;
+
+         // Classify using averaged embedding
          std::string predicted_label;
          double distance;
          double confidence;
-         classifyEigenspace(projection, embedding_database, predicted_label, distance, confidence);
-                  
+         classifyEigenspace(averaged_embedding, embedding_database,
+                            predicted_label, distance, confidence);
+
          std::cout << "    Eigenspace: " << predicted_label 
                    << " (d=" << distance << ")" << std::endl;
          

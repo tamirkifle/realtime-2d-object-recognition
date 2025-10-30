@@ -58,6 +58,7 @@
    std::cout << "    '</>' - Adjust minimum area %" << std::endl;
    std::cout << "    'u/U' - Adjust unknown threshold" << std::endl;
    std::cout << "    'i/I' - Adjust eigenspace unknown threshold" << std::endl;
+   std::cout << "    'y/Y' - Adjust softmax temperature" << std::endl;
    std::cout << "    'q' - Quit" << std::endl;
  }
  
@@ -197,6 +198,8 @@
    ProcessingParameters params;
    float unknown_threshold = 0.7f; // Baseline unknown threshold (distance-based)
    float eigenspace_unknown_threshold = 0.3f; // Eigenspace unknown threshold (confidence-based)
+   double softmax_temperature = DEFAULT_SOFTMAX_TEMPERATURE;  // Eigenspace softmax temperature
+
 
    // View toggle flags
    bool show_threshold = true;
@@ -235,7 +238,8 @@
      
      cv::Mat eigenspace = controller.createEigenspaceView(frame, processed.labels,
                                                           processed.region_stats,
-                                                          eigenspace_unknown_threshold);
+                                                          eigenspace_unknown_threshold,
+                                                          softmax_temperature);
      
      // Update GUI with all frames
      gui.setFeed("Original", frame, true);
@@ -266,6 +270,7 @@
      gui_state.min_area_percent = params.min_area_percent;
      gui_state.unknown_threshold = unknown_threshold;
      gui_state.eigenspace_unknown_threshold = eigenspace_unknown_threshold;
+     gui_state.softmax_temperature = softmax_temperature;
      gui_state.num_training_samples = controller.getTrainingSampleCount();
      gui_state.num_embeddings = controller.getEmbeddingCount();
      gui_state.eigenspace_built = controller.isEigenspaceBuilt();
@@ -358,7 +363,12 @@
      } else if (key == 'i') {
        eigenspace_unknown_threshold = std::max(0.1f, eigenspace_unknown_threshold - 0.05f);
      } else if (key == 'I') {
-       eigenspace_unknown_threshold = std::min(0.9f, eigenspace_unknown_threshold + 0.05f);
+       eigenspace_unknown_threshold =
+           std::min(0.9f, eigenspace_unknown_threshold + 0.05f);
+     } else if (key == 'y') {
+       softmax_temperature = std::max(100.0, softmax_temperature - 100.0);
+     } else if (key == 'Y') {
+       softmax_temperature = std::min(10000.0, softmax_temperature + 100.0);
      }
    }
    
