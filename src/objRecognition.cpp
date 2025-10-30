@@ -4,7 +4,8 @@
  * CS 5330 Computer Vision - Project 3
  * 
  * Purpose: Real-time 2D object recognition system.
- * Main entry point with video capture and key routing.
+ * Main entry point with video capture loop and keyboard command routing.
+ * Supports two modes: real-time video mode and automated batch processing mode.
  */
 
  #include <opencv2/opencv.hpp>
@@ -19,6 +20,10 @@
  #define EIGENSPACE_PREFIX "../data/eigenspace"
  #define EMBEDDING_DB_FILE "../data/embedding_db.yml"
  
+ /**
+  * Prints keyboard controls to console on startup.
+  * Provides quick reference for all available commands.
+  */
  void printControls() {
    std::cout << "\nObject Recognition System Started" << std::endl;
    std::cout << "\nKeyboard Controls:" << std::endl;
@@ -54,13 +59,31 @@
    std::cout << "    'q' - Quit" << std::endl;
  }
  
+ /**
+  * Saves all active video frames to disk with timestamp.
+  * Includes unified GUI screenshot plus individual frame captures.
+  * 
+  * @param timestamp Timestamp string for filenames
+  * @param unified_display Complete GUI screenshot
+  * @param frame Original camera frame
+  * @param processed Processed frame data structure
+  * @param annotated Annotated visualization frame
+  * @param features Features visualization frame
+  * @param baseline Baseline classification frame
+  * @param eigenspace Eigenspace classification frame
+  * @param show_baseline Whether baseline classifier is active
+  * @param show_eigenspace Whether eigenspace classifier is active
+  */
  void saveAllFrames(const std::string &timestamp, cv::Mat &unified_display,
                     cv::Mat &frame, const ProcessedFrame &processed,
                     cv::Mat &annotated, cv::Mat &features,
                     cv::Mat &baseline, cv::Mat &eigenspace,
                     bool show_baseline, bool show_eigenspace) {
    
+   // Save unified GUI screenshot
    cv::imwrite("unified_gui_" + timestamp + ".jpg", unified_display);
+   
+   // Save individual processing stages
    cv::imwrite("original_" + timestamp + ".jpg", frame);
    cv::imwrite("threshold_" + timestamp + ".jpg", processed.thresholded);
    cv::imwrite("cleaned_" + timestamp + ".jpg", processed.cleaned);
@@ -70,6 +93,7 @@
    
    std::cout << "Saved frames (timestamp: " << timestamp << ")" << std::endl;
    
+   // Save classification frames if active
    if (show_baseline) {
      cv::imwrite("baseline_" + timestamp + ".jpg", baseline);
    }
@@ -79,6 +103,13 @@
    }
  }
  
+ /**
+  * Handles static image loading via GUI dialog.
+  * Allows user to enter file path and switch from camera to static image.
+  * 
+  * @param use_camera Output flag: set to false if image loaded successfully
+  * @param static_frame Output: loaded image
+  */
  void handleStaticImageLoad(bool &use_camera, cv::Mat &static_frame) {
    std::string image_path = "";
    cv::Mat input_dialog(150, 500, CV_8UC3, cv::Scalar(50, 50, 50));
@@ -89,12 +120,14 @@
    while (entering_path) {
      input_dialog.setTo(cv::Scalar(50, 50, 50));
      
+     // Draw dialog header
      cv::putText(input_dialog, "LOAD IMAGE", cv::Point(170, 35),
                  cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(100, 200, 255), 2);
      
      cv::putText(input_dialog, "Enter image path:", cv::Point(20, 65),
                  cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1);
      
+     // Draw text input box
      cv::rectangle(input_dialog, cv::Point(20, 75), cv::Point(480, 105),
                    cv::Scalar(70, 70, 70), -1);
      cv::rectangle(input_dialog, cv::Point(20, 75), cv::Point(480, 105),
@@ -108,11 +141,12 @@
      
      cv::imshow("Load Image", input_dialog);
      
+     // Handle keyboard input
      int key = cv::waitKey(0);
      
-     if (key == 27) {
+     if (key == 27) {  // ESC
        entering_path = false;
-     } else if (key == 13 || key == 10) {
+     } else if (key == 13 || key == 10) {  // ENTER
        if (!image_path.empty()) {
          cv::Mat loaded = cv::imread(image_path);
          if (!loaded.empty()) {
@@ -125,9 +159,9 @@
          use_camera = true;
        }
        entering_path = false;
-     } else if (key == 8 || key == 127) {
+     } else if (key == 8 || key == 127) {  // BACKSPACE
        if (!image_path.empty()) image_path.pop_back();
-     } else if (key >= 32 && key <= 126) {
+     } else if (key >= 32 && key <= 126) {  // Printable characters
        if (image_path.length() < 200) image_path += (char)key;
      }
    }
@@ -136,11 +170,13 @@
  }
  
  int main(int argc, char *argv[]) {
+   // Check if batch processing mode requested
    if (argc > 1) {
      std::string folder_path = argv[1];
      return runBatchProcessing(folder_path);
    }
    
+   // Initialize video capture
    cv::VideoCapture capdev(3);
    if (!capdev.isOpened()) {
      std::cerr << "Unable to open video device" << std::endl;
@@ -153,28 +189,35 @@
    
    printControls();
    
+   // Create main window
    cv::namedWindow("Object Recognition System", cv::WINDOW_NORMAL);
    cv::resizeWindow("Object Recognition System", 1560, 720);
    
+   // Initialize processing components
    VideoProcessor processor;
    ApplicationController controller(DATABASE_FILE, EVALUATION_FILE, 
                                    EIGENSPACE_PREFIX, EMBEDDING_DB_FILE);
    UnifiedGUI gui(320, 240, 600);
    
+   // Initialize processing parameters
    ProcessingParameters params;
    float unknown_threshold = 1.5f;
    
+   // View toggle flags
    bool show_threshold = true;
    bool show_cleaned = true;
    bool show_regions = true;
    bool show_annotated = true;
    bool show_features = true;
    
+   // Video source control
    bool use_camera = true;
    cv::Mat static_frame;
    cv::Mat frame;
    
+   // Main processing loop
    while (true) {
+     // Acquire frame from camera or static image
      if (use_camera) {
        capdev >> frame;
        if (frame.empty()) break;
@@ -182,8 +225,10 @@
        frame = static_frame.clone();
      }
      
+     // Process frame through pipeline
      ProcessedFrame processed = processor.process(frame, params);
      
+     // Generate visualization frames
      cv::Mat annotated = processor.createAnnotatedView(frame, processed.region_stats);
      cv::Mat features = processor.createFeaturesView(frame, processed.labels,
                                                      processed.region_stats,
@@ -196,6 +241,7 @@
      cv::Mat eigenspace = controller.createEigenspaceView(frame, processed.labels,
                                                           processed.region_stats);
      
+     // Update GUI with all frames
      gui.setFeed("Original", frame, true);
      gui.setFeed("Thresholded", processed.thresholded, show_threshold);
      gui.setFeed("Cleaned", processed.cleaned, show_cleaned);
@@ -205,6 +251,7 @@
      gui.setFeed("Baseline", baseline, controller.isBaselineActive());
      gui.setFeed("Eigenspace", eigenspace, controller.isEigenspaceActive());
      
+     // Update GUI state
      GUIState gui_state;
      gui_state.show_threshold = show_threshold;
      gui_state.show_cleaned = show_cleaned;
@@ -233,10 +280,12 @@
      
      gui.updateState(gui_state);
      
+     // Render and display unified GUI
      cv::Mat unified_display;
      gui.render(unified_display);
      cv::imshow("Object Recognition System", unified_display);
      
+     // Handle keyboard input
      char key = cv::waitKey(10);
      if (key == 'q') {
        break;
@@ -251,6 +300,7 @@
      } else if (key == 'f') {
        show_features = !show_features;
      } else if (key == 'p') {
+       // Print feature vectors to console
        std::cout << "\n========== FEATURE VECTORS ==========" << std::endl;
        for (size_t i = 0; i < processed.feature_vectors.size(); i++) {
          printFeatureVector(processed.feature_vectors[i], 

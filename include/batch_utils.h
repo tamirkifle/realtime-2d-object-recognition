@@ -3,8 +3,10 @@
  * Date: October 2025
  * CS 5330 Computer Vision - Project 3
  *
- * Purpose: Utility functions for batch processing.
- * Provides common operations for loading images and extracting features.
+ * Purpose: Utility functions for batch processing operations.
+ * Provides common functionality for loading images from directories,
+ * extracting features from images, rotating images for augmentation,
+ * and parsing filenames for object labels.
  */
 
  #ifndef BATCH_UTILS_H
@@ -15,47 +17,66 @@
  #include <opencv2/opencv.hpp>
  #include "features.h"
  
+ /**
+  * Structure representing a batch image with metadata.
+  * Stores image data along with file information and extracted label.
+  */
  struct BatchImage {
-   std::string filepath;
-   std::string filename;
-   std::string label;
-   cv::Mat image;
+   std::string filepath;    // Full path to image file
+   std::string filename;    // Filename without path
+   std::string label;       // Object label extracted from filename
+   cv::Mat image;           // Loaded image data
  };
  
  /**
-  * Extracts label from filename (removes digits and extension)
-  * Example: "key01.png" -> "key", "scissors002.jpg" -> "scissors"
-  * @param filename Input filename
-  * @return Extracted label
+  * Extracts object label from filename by removing digits and extension.
+  * Used to automatically label training and test images from filenames.
+  * 
+  * Examples:
+  *   "key01.png" -> "key"
+  *   "scissors002.jpg" -> "scissors"
+  *   "notebook_03.png" -> "notebook_"
+  * 
+  * @param filename Input filename (with or without path)
+  * @return Extracted label string
   */
  std::string extractLabelFromFilename(const std::string &filename);
  
  /**
-  * Rotates image by 90° increments
+  * Rotates image by 90° increments for augmentation.
+  * Useful for creating multiple training samples from single image.
+  * 
   * @param src Input image
   * @param dst Output rotated image
-  * @param num_rotations Number of 90° rotations (0, 1, 2, or 3)
+  * @param num_rotations Number of 90° clockwise rotations (0, 1, 2, or 3)
   * @return 0 on success
   */
  int rotateImage90Increments(const cv::Mat &src, cv::Mat &dst, int num_rotations);
  
  /**
-  * Loads all images from a directory
-  * @param directory_path Path to directory
+  * Loads all images from a directory.
+  * Scans directory for image files (.png, .jpg, .jpeg, .bmp),
+  * loads each image, and extracts label from filename.
+  * Results are sorted alphabetically by filename.
+  * 
+  * @param directory_path Path to directory containing images
   * @param images Output vector of BatchImage structures
-  * @return Number of images loaded
+  * @return Number of images loaded, -1 on error
   */
  int loadImagesFromDirectory(const std::string &directory_path,
                              std::vector<BatchImage> &images);
  
  /**
-  * Processes single image to extract features
-  * @param image Input image
+  * Processes single image to extract features using complete pipeline.
+  * Applies thresholding, morphological cleanup, segmentation, and
+  * feature extraction. Returns features for largest detected region.
+  * 
+  * @param image Input image (will be modified by processing pipeline)
   * @param features Output feature vector
-  * @param use_saturation Whether to use saturation enhancement
-  * @param morph_close_size Closing kernel size
-  * @param morph_open_size Opening kernel size
-  * @param min_area_percent Minimum region area threshold
+  * @param use_saturation Whether to use saturation enhancement in thresholding
+  * @param morph_close_size Closing kernel size for morphological cleanup
+  * @param morph_open_size Opening kernel size for morphological cleanup
+  * @param min_area_percent Minimum region area as percentage of frame
   * @return 0 on success, -1 if no valid region found
   */
  int processImageForFeatures(cv::Mat &image, FeatureVector &features,

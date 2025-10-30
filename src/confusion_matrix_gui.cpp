@@ -4,6 +4,8 @@
  * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of confusion matrix GUI components.
+ * Provides interactive dialogs for evaluation label input and visual
+ * rendering of confusion matrices with color coding and metrics.
  */
 
  #include "confusion_matrix_gui.h"
@@ -22,12 +24,14 @@
    while (true) {
      dialog.setTo(cv::Scalar(50, 50, 50));
      
+     // Draw dialog header
      cv::putText(dialog, "EVALUATION MODE", cv::Point(140, 35),
                  cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(255, 200, 100), 2);
      
      cv::putText(dialog, "Enter TRUE label for this object:", cv::Point(20, 75),
                  cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
      
+     // Draw text input box
      cv::rectangle(dialog, cv::Point(20, 90), cv::Point(480, 125),
                    cv::Scalar(70, 70, 70), -1);
      cv::rectangle(dialog, cv::Point(20, 90), cv::Point(480, 125),
@@ -36,6 +40,7 @@
      cv::putText(dialog, label, cv::Point(30, 112),
                  cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 1);
      
+     // Draw instructions
      cv::putText(dialog, "Press ENTER to confirm, ESC to cancel", cv::Point(80, 160),
                  cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(180, 180, 180), 1);
      
@@ -44,19 +49,20 @@
      
      cv::imshow("Enter True Label", dialog);
      
+     // Handle keyboard input
      char key = cv::waitKey(0);
      
-     if (key == 27) {
+     if (key == 27) {  // ESC
        cv::destroyWindow("Enter True Label");
        return "";
-     } else if (key == 13 || key == 10) {
+     } else if (key == 13 || key == 10) {  // ENTER
        cv::destroyWindow("Enter True Label");
        return label;
-     } else if (key == 8 || key == 127) {
+     } else if (key == 8 || key == 127) {  // BACKSPACE
        if (!label.empty()) {
          label.pop_back();
        }
-     } else if (key >= 32 && key <= 126) {
+     } else if (key >= 32 && key <= 126) {  // Printable characters
        if (label.length() < 20) {
          label += key;
        }
@@ -72,6 +78,7 @@
      return cv::Mat(100, 100, CV_8UC3, cv::Scalar(40, 40, 40));
    }
    
+   // Define layout dimensions
    int cell_size = 80;
    int label_width = 100;
    int header_height = 80;
@@ -82,12 +89,14 @@
    
    cv::Mat display(height, width, CV_8UC3, cv::Scalar(40, 40, 40));
    
+   // Draw title
    cv::putText(display, classifier_name, cv::Point(width / 2 - 50, 35),
                cv::FONT_HERSHEY_SIMPLEX, 0.8, cv::Scalar(100, 200, 255), 2);
    
    cv::putText(display, "True vs Predicted", cv::Point(width / 2 - 60, 60),
                cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(200, 200, 200), 1);
    
+   // Find maximum value for color scaling
    int max_value = 0;
    int total_samples = 0;
    for (int i = 0; i < n; i++) {
@@ -102,6 +111,7 @@
    int grid_start_x = label_width + 10;
    int grid_start_y = header_height;
    
+   // Draw column labels (predicted)
    for (int j = 0; j < n; j++) {
      int x = grid_start_x + j * cell_size + cell_size / 2;
      int y = grid_start_y - 10;
@@ -110,6 +120,7 @@
                  cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(255, 255, 255), 1);
    }
    
+   // Draw row labels (true)
    for (int i = 0; i < n; i++) {
      int x = label_width - 10;
      int y = grid_start_y + i * cell_size + cell_size / 2 + 5;
@@ -118,18 +129,22 @@
                  cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(255, 255, 255), 1);
    }
    
+   // Draw confusion matrix cells
    for (int i = 0; i < n; i++) {
      for (int j = 0; j < n; j++) {
        int value = confusion_matrix[i][j];
        int x = grid_start_x + j * cell_size;
        int y = grid_start_y + i * cell_size;
        
+       // Determine cell color based on position and value
        cv::Scalar cell_color;
        if (i == j) {
+         // Diagonal: correct predictions (green)
          float intensity = (max_value > 0) ? (float)value / max_value : 0;
          int green = 50 + (int)(intensity * 155);
          cell_color = cv::Scalar(40, green, 40);
        } else {
+         // Off-diagonal: errors (red if any, gray if zero)
          if (value > 0) {
            float intensity = (max_value > 0) ? (float)value / max_value : 0;
            int red = 80 + (int)(intensity * 175);
@@ -139,14 +154,17 @@
          }
        }
        
+       // Fill cell
        cv::rectangle(display, cv::Point(x, y), 
                     cv::Point(x + cell_size, y + cell_size),
                     cell_color, -1);
        
+       // Draw cell border
        cv::rectangle(display, cv::Point(x, y), 
                     cv::Point(x + cell_size, y + cell_size),
                     cv::Scalar(100, 100, 100), 2);
        
+       // Draw count value
        std::ostringstream oss;
        oss << value;
        std::string value_text = oss.str();
@@ -160,6 +178,7 @@
        cv::putText(display, value_text, cv::Point(text_x, text_y),
                    cv::FONT_HERSHEY_SIMPLEX, 0.6, text_color, 2);
        
+       // Draw percentage if non-zero
        if (total_samples > 0 && value > 0) {
          float percentage = (float)value / total_samples * 100.0f;
          std::ostringstream pct_oss;
@@ -175,6 +194,7 @@
      }
    }
    
+   // Calculate and display accuracy
    double accuracy = computeAccuracy(confusion_matrix);
    
    int footer_y = grid_start_y + n * cell_size + 30;
@@ -193,11 +213,13 @@
  int displayConfusionMatrixComparison(const std::vector<EvaluationResult> &results,
                                       const std::vector<std::string> &labels,
                                       const std::string &window_title) {
+   // Count results by classifier type
    std::map<ClassifierType, int> classifier_counts;
    for (const auto &result : results) {
      classifier_counts[result.classifier]++;
    }
    
+   // Determine which classifiers have results
    std::vector<ClassifierType> active_classifiers;
    if (classifier_counts[CLASSIFIER_BASELINE] > 0) {
      active_classifiers.push_back(CLASSIFIER_BASELINE);
@@ -211,6 +233,7 @@
      return -1;
    }
    
+   // Render each active classifier's confusion matrix
    std::vector<cv::Mat> matrix_images;
    std::map<ClassifierType, std::vector<std::vector<int>>> matrices;
    
@@ -227,6 +250,7 @@
      matrix_images.push_back(matrix_img);
    }
    
+   // Calculate layout dimensions for side-by-side display
    int spacing = 20;
    int total_width = 0;
    int max_height = 0;
@@ -245,6 +269,7 @@
    
    cv::Mat display(display_height, total_width, CV_8UC3, cv::Scalar(30, 30, 30));
    
+   // Draw comparison title
    std::string title = (active_classifiers.size() > 1) ? 
                        "CONFUSION MATRIX COMPARISON" : "CONFUSION MATRIX";
    cv::putText(display, title, 
@@ -258,6 +283,7 @@
                cv::Point(total_width / 2 - 150, 65),
                cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(200, 200, 200), 1);
    
+   // Place matrices side by side
    int x_offset = 20;
    for (size_t i = 0; i < matrix_images.size(); i++) {
      cv::Mat &img = matrix_images[i];
@@ -269,6 +295,7 @@
      x_offset += img.cols + spacing;
    }
    
+   // Draw footer instructions
    int footer_y = header_height + max_height + 40;
    cv::putText(display, "Press 'S' to save screenshots  |  ESC to close", 
                cv::Point(total_width / 2 - 200, footer_y),
@@ -277,13 +304,14 @@
    cv::namedWindow(window_title, cv::WINDOW_AUTOSIZE);
    cv::imshow(window_title, display);
    
+   // Handle keyboard input
    bool running = true;
    while (running) {
      int key = cv::waitKey(100);
      
-     if (key == 27) {
+     if (key == 27) {  // ESC
        running = false;
-     } else if (key == 's' || key == 'S') {
+     } else if (key == 's' || key == 'S') {  // Save screenshots
        auto now = std::time(nullptr);
        auto tm = *std::localtime(&now);
        std::ostringstream timestamp_ss;
@@ -292,6 +320,7 @@
        
        int files_saved = 0;
        
+       // Save individual confusion matrices
        for (size_t i = 0; i < active_classifiers.size(); i++) {
          std::string classifier_name = classifierTypeToString(active_classifiers[i]);
          std::string filename = "confusion_matrix_" + classifier_name + "_" + timestamp + ".jpg";
@@ -308,11 +337,13 @@
          files_saved++;
        }
        
+       // Save comparison view
        std::string comparison_filename = "confusion_matrix_comparison_" + timestamp + ".jpg";
        cv::imwrite(comparison_filename, display);
        std::cout << "Saved comparison view: " << comparison_filename << std::endl;
        files_saved++;
        
+       // Show confirmation overlay
        cv::Mat saved_msg = display.clone();
        cv::rectangle(saved_msg, cv::Point(total_width / 2 - 150, display_height / 2 - 60),
                     cv::Point(total_width / 2 + 150, display_height / 2 + 60),

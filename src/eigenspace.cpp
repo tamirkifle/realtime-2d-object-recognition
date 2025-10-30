@@ -1,9 +1,12 @@
 /**
  * Author: Tamir Yirga
  * Date: October 2025
- * CS 5330 Computer Vision - Project 2
+ * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of eigenspace-based classification using PCA.
+ * Provides functions to build eigenspace from training images, project
+ * images into reduced dimensional space, and classify using nearest-neighbor
+ * in embedding space. Enables one-shot learning with minimal samples.
  */
 
  #include "eigenspace.h"
@@ -13,8 +16,10 @@
  
  int createBackgroundRemovedImage(cv::Mat &src, cv::Mat &labels, int region_label,
                                   cv::Mat &dst) {
+   // Create white background image
    dst = cv::Mat(src.size(), src.type(), cv::Scalar(255, 255, 255));
    
+   // Copy only pixels belonging to target region
    for (int i = 0; i < src.rows; i++) {
      int *label_row = labels.ptr<int>(i);
      for (int j = 0; j < src.cols; j++) {
@@ -35,6 +40,7 @@
                            float &minE1, float &maxE1,
                            float &minE2, float &maxE2,
                            float padding) {
+   // Calculate extents from OBB dimensions with padding
    float half_width = obb.size.width / 2.0f + padding;
    float half_height = obb.size.height / 2.0f + padding;
    
@@ -58,6 +64,7 @@
    double cos_angle = cos(-angle);
    double sin_angle = sin(-angle);
    
+   // Project each region pixel onto principal axes
    for (int i = 0; i < labels.rows; i++) {
      int *label_row = labels.ptr<int>(i);
      for (int j = 0; j < labels.cols; j++) {
@@ -65,9 +72,11 @@
          float dx = j - centroid.x;
          float dy = i - centroid.y;
          
+         // Rotate by -angle to align with axes
          float proj_e1 = dx * cos_angle - dy * sin_angle;
          float proj_e2 = dx * sin_angle + dy * cos_angle;
          
+         // Track min/max projections
          if (proj_e1 < minE1) minE1 = proj_e1;
          if (proj_e1 > maxE1) maxE1 = proj_e1;
          if (proj_e2 < minE2) minE2 = proj_e2;
@@ -76,6 +85,7 @@
      }
    }
    
+   // Add padding for consistency
    float padding = 10.0f;
    minE1 -= padding;
    maxE1 += padding;
@@ -86,6 +96,7 @@
  }
  
  int prepareForEigenspace(cv::Mat &src, cv::Mat &dst) {
+   // Convert to grayscale if needed
    cv::Mat gray;
    if (src.channels() == 3) {
      cv::cvtColor(src, gray, cv::COLOR_BGR2GRAY);
@@ -93,18 +104,22 @@
      gray = src.clone();
    }
    
+   // Calculate new dimensions preserving aspect ratio
    double aspect_ratio = gray.cols / (double)gray.rows;
    int new_width = (aspect_ratio > 1.0) ? EIGENSPACE_SIZE : (int)(EIGENSPACE_SIZE * aspect_ratio);
    int new_height = (aspect_ratio > 1.0) ? (int)(EIGENSPACE_SIZE / aspect_ratio) : EIGENSPACE_SIZE;
    
+   // Resize image
    cv::Mat resized;
    cv::resize(gray, resized, cv::Size(new_width, new_height));
    
+   // Pad to square 64x64 with white background
    cv::Mat padded(EIGENSPACE_SIZE, EIGENSPACE_SIZE, resized.type(), cv::Scalar(255));
    int offset_x = (EIGENSPACE_SIZE - new_width) / 2;
    int offset_y = (EIGENSPACE_SIZE - new_height) / 2;
    resized.copyTo(padded(cv::Rect(offset_x, offset_y, new_width, new_height)));
    
+   // Convert to float and flatten to 1x4096 vector
    padded.convertTo(padded, CV_32F);
    
    dst = padded.reshape(1, 1);
@@ -122,13 +137,16 @@
    int num_images = image_vectors.size();
    int vector_length = image_vectors[0].cols;
    
+   // Stack all image vectors into data matrix
    cv::Mat data_matrix(num_images, vector_length, CV_32F);
    for (int i = 0; i < num_images; i++) {
      image_vectors[i].copyTo(data_matrix.row(i));
    }
    
+   // Compute PCA basis
    cv::PCA pca(data_matrix, cv::Mat(), cv::PCA::DATA_AS_ROW, num_components);
    
+   // Store eigenspace components
    eigenspace.mean_image = pca.mean.clone();
    eigenspace.eigenvectors = pca.eigenvectors.clone();
    eigenspace.eigenvalues = pca.eigenvalues.clone();
@@ -143,13 +161,16 @@
  int projectIntoEigenspace(const cv::Mat &image_vector,
                            const EigenspaceData &eigenspace,
                            cv::Mat &projection) {
+   // Validate dimensions
    if (image_vector.cols != eigenspace.mean_image.cols) {
      std::cerr << "Error: Image vector size mismatch" << std::endl;
      return -1;
    }
    
+   // Center image by subtracting mean
    cv::Mat centered = image_vector - eigenspace.mean_image;
    
+   // Project onto eigenvectors
    projection = centered * eigenspace.eigenvectors.t();
    
    return 0;
@@ -161,6 +182,7 @@
      return std::numeric_limits<double>::max();
    }
    
+   // Compute sum of squared differences
    double sum = 0.0;
    for (int i = 0; i < embedding1.cols; i++) {
      double diff = embedding1.at<float>(0, i) - embedding2.at<float>(0, i);
@@ -181,6 +203,7 @@
    double min_distance = std::numeric_limits<double>::max();
    std::string best_label = "";
    
+   // Find nearest neighbor in embedding space
    for (const auto &entry : database) {
      double d = computeEmbeddingDistance(unknown_embedding, entry.embedding);
      
@@ -204,6 +227,7 @@
      return -1;
    }
    
+   // Write all eigenspace components
    fs << "mean_image" << eigenspace.mean_image;
    fs << "eigenvectors" << eigenspace.eigenvectors;
    fs << "eigenvalues" << eigenspace.eigenvalues;
@@ -223,6 +247,7 @@
      return -1;
    }
    
+   // Read all eigenspace components
    fs["mean_image"] >> eigenspace.mean_image;
    fs["eigenvectors"] >> eigenspace.eigenvectors;
    fs["eigenvalues"] >> eigenspace.eigenvalues;
@@ -245,6 +270,7 @@
    
    fs << "num_entries" << (int)database.size();
    
+   // Write each labeled embedding
    for (size_t i = 0; i < database.size(); i++) {
      std::string label_key = "label_" + std::to_string(i);
      std::string embed_key = "embedding_" + std::to_string(i);
@@ -273,6 +299,7 @@
    int num_entries;
    fs["num_entries"] >> num_entries;
    
+   // Read each labeled embedding
    for (int i = 0; i < num_entries; i++) {
      std::string label_key = "label_" + std::to_string(i);
      std::string embed_key = "embedding_" + std::to_string(i);

@@ -3,8 +3,10 @@
  * Date: October 2025
  * CS 5330 Computer Vision - Project 3
  *
- * Purpose: Implementation of evaluation utilities for confusion
- * matrix generation and performance analysis.
+ * Purpose: Implementation of evaluation utilities.
+ * Handles recording classification results, building confusion matrices,
+ * computing performance metrics, and managing evaluation data persistence
+ * in CSV format for reporting and analysis.
  */
 
  #include "evaluation.h"
@@ -33,6 +35,7 @@
                       const std::string &predicted_label,
                       double distance, double confidence,
                       ClassifierType classifier) {
+   // Create and append evaluation result
    EvaluationResult er;
    er.true_label = true_label;
    er.predicted_label = predicted_label;
@@ -51,17 +54,21 @@
    confusion_matrix.clear();
    confusion_matrix.resize(n, std::vector<int>(n, 0));
    
+   // Create label to index mapping
    std::map<std::string, int> label_to_index;
    for (size_t i = 0; i < labels.size(); i++) {
      label_to_index[labels[i]] = i;
    }
    
+   // Populate confusion matrix
    for (const auto &result : results) {
+     // Filter by classifier type
      if (result.classifier != classifier) continue;
      
      auto true_it = label_to_index.find(result.true_label);
      auto pred_it = label_to_index.find(result.predicted_label);
      
+     // Increment matrix cell if both labels are valid
      if (true_it != label_to_index.end() && pred_it != label_to_index.end()) {
        int true_idx = true_it->second;
        int pred_idx = pred_it->second;
@@ -77,6 +84,7 @@
                           const std::string &classifier_name) {
    int n = labels.size();
    
+   // Print header
    if (!classifier_name.empty()) {
      std::cout << "\n========== CONFUSION MATRIX (" << classifier_name << ") ==========" << std::endl;
    } else {
@@ -84,6 +92,7 @@
    }
    std::cout << "Rows = True Label, Columns = Predicted Label\n" << std::endl;
    
+   // Print column headers
    std::cout << std::setw(12) << " ";
    for (const auto &label : labels) {
      std::cout << std::setw(12) << label;
@@ -92,6 +101,7 @@
    
    std::cout << std::string(12 + 12 * n, '-') << std::endl;
    
+   // Print matrix rows with row labels
    for (int i = 0; i < n; i++) {
      std::cout << std::setw(12) << labels[i];
      for (int j = 0; j < n; j++) {
@@ -102,6 +112,7 @@
    
    std::cout << "\n======================================" << std::endl;
    
+   // Compute and display overall accuracy
    double accuracy = computeAccuracy(confusion_matrix);
    std::cout << "Overall Accuracy: " << std::fixed << std::setprecision(2) 
              << (accuracy * 100.0) << "%" << std::endl;
@@ -114,6 +125,7 @@
    int correct = 0;
    int total = 0;
    
+   // Sum diagonal (correct predictions) and all elements (total)
    for (size_t i = 0; i < confusion_matrix.size(); i++) {
      for (size_t j = 0; j < confusion_matrix[i].size(); j++) {
        total += confusion_matrix[i][j];
@@ -136,8 +148,10 @@
      return -1;
    }
    
+   // Write CSV header
    file << "true_label,predicted_label,distance,confidence,classifier" << std::endl;
    
+   // Write each evaluation result
    for (const auto &result : results) {
      file << result.true_label << ","
           << result.predicted_label << ","
@@ -167,7 +181,9 @@
    std::string line;
    bool first_line = true;
    
+   // Parse CSV file line by line
    while (std::getline(file, line)) {
+     // Skip header row
      if (first_line) {
        first_line = false;
        continue;
@@ -175,6 +191,7 @@
      
      if (line.empty()) continue;
      
+     // Parse CSV fields
      std::stringstream ss(line);
      std::string token;
      EvaluationResult er;
@@ -192,7 +209,7 @@
      if (!token.empty()) {
        er.classifier = stringToClassifierType(token);
      } else {
-       er.classifier = CLASSIFIER_BASELINE;
+       er.classifier = CLASSIFIER_BASELINE;  // Default for legacy data
      }
      
      results.push_back(er);

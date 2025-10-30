@@ -3,7 +3,9 @@
  * Date: October 2025
  * CS 5330 Computer Vision - Project 3
  *
- * Purpose: Implementation of application controller.
+ * Purpose: Implementation of application controller coordinating workflows.
+ * Manages interaction between GUI, database, classifiers, and eigenspace
+ * for seamless training, classification, and evaluation operations.
  */
 
  #include "application_controller.h"
@@ -37,6 +39,7 @@
      eigenspace_built_(false),
      has_last_result_(false) {
    
+   // Load database if it exists, otherwise create new one
    if (databaseExists(database_path_)) {
      reloadDatabase();
    } else {
@@ -46,6 +49,8 @@
  
  void ApplicationController::reloadDatabase() {
    readDatabase(database_path_, database_);
+   
+   // Compute standard deviations if database is non-empty
    if (!database_.empty()) {
      computeStandardDeviations(database_, std_devs_);
    }
@@ -56,6 +61,7 @@
      const std::vector<RegionStats> &region_stats,
      const std::vector<FeatureVector> &feature_vectors) {
    
+   // Validate that regions were detected
    if (feature_vectors.empty()) {
      showErrorDialog("Training Error", 
                     "No regions detected!",
@@ -63,16 +69,20 @@
      return;
    }
    
+   // Inform user if multiple regions detected
    if (feature_vectors.size() > 1) {
      showInfoDialog("Multiple Regions", 
                    "Multiple regions detected. Using largest region.");
    }
    
+   // Prompt for object label via GUI
    std::string label = promptForLabelGUI();
    if (label.empty()) return;
    
+   // Save feature vector to database
    writeFeatureToDatabase(database_path_, label, feature_vectors[0]);
    
+   // Prepare embedding image for eigenspace training
    cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
    double angle = computeOrientationAngle(moments);
    
@@ -86,10 +96,12 @@
                      region_stats[0].centroid.y, angle,
                      minE1, maxE1, minE2, maxE2, 0);
    
+   // Save embedding image for later eigenspace building
    std::string train_image_file = "../data/train_" + label + "_" + 
                                   getTimestamp() + ".jpg";
    cv::imwrite(train_image_file, embimage);
    
+   // Reload database to update in-memory structures
    reloadDatabase();
  }
  
@@ -97,6 +109,7 @@
      cv::Mat &frame, cv::Mat &labels,
      const std::vector<RegionStats> &region_stats) {
    
+   // Verify eigenspace exists
    if (!eigenspace_built_) {
      showErrorDialog("Eigenspace Training Error",
                     "Eigenspace not built yet!",
@@ -104,6 +117,7 @@
      return;
    }
    
+   // Validate regions detected
    if (region_stats.empty()) {
      showErrorDialog("Eigenspace Training Error",
                     "No regions detected!",
@@ -111,31 +125,38 @@
      return;
    }
    
+   // Prompt for object label via GUI
    std::string label = promptForLabelGUI();
    if (label.empty()) return;
    
+   // Compute orientation and oriented bounding box
    cv::Moments moments = computeCentralMoments(labels, region_stats[0].label);
    double angle = computeOrientationAngle(moments);
    cv::RotatedRect obb = computeOrientedBoundingBox(labels, region_stats[0].label,
                                                      region_stats[0].centroid, angle);
    
+   // Compute extents from OBB for consistent cropping
    float minE1, maxE1, minE2, maxE2;
    computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
    
+   // Create clean image with background removed
    cv::Mat clean_frame;
    createBackgroundRemovedImage(frame, labels, region_stats[0].label, clean_frame);
    
+   // Prepare embedding image
    cv::Mat embimage;
    prepEmbeddingImage(clean_frame, embimage, region_stats[0].centroid.x,
                      region_stats[0].centroid.y, angle,
                      minE1, maxE1, minE2, maxE2, 0);
    
+   // Project into eigenspace
    cv::Mat image_vector;
    prepareForEigenspace(embimage, image_vector);
    
    cv::Mat projection;
    projectIntoEigenspace(image_vector, eigenspace_, projection);
    
+   // Save embedding to database
    EmbeddingFeature ef;
    ef.label = label;
    ef.embedding = projection.clone();
@@ -147,6 +168,7 @@
  void ApplicationController::toggleBaselineClassification() {
    classification_mode_ = !classification_mode_;
    
+   // Load and prepare database when enabling classification
    if (classification_mode_) {
      int count = readDatabase(database_path_, database_);
      if (count <= 0) {
@@ -161,6 +183,7 @@
  }
  
  void ApplicationController::toggleEigenspaceClassification() {
+   // Verify eigenspace is built
    if (!eigenspace_built_) {
      showErrorDialog("Eigenspace Classification Error",
                     "Eigenspace not built yet!",
@@ -170,6 +193,7 @@
    
    eigenspace_classification_mode_ = !eigenspace_classification_mode_;
    
+   // Load embedding database when enabling classification
    if (eigenspace_classification_mode_) {
      if (embedding_database_.empty()) {
        loadEmbeddingDatabase(embedding_database_, embedding_db_path_);
@@ -191,40 +215,47 @@
    
    cv::Mat baseline_frame = frame.clone();
    
+   // Skip if classification not active or no data
    if (!classification_mode_ || region_stats.empty() || database_.empty()) {
      return baseline_frame;
    }
    
+   // Classify each detected region
    for (size_t i = 0; i < region_stats.size() && i < feature_vectors.size(); i++) {
      ClassificationResult result;
      int status = classifyNearestNeighbor(feature_vectors[i], database_, 
                                          std_devs_, result);
      
      if (status == 0) {
+       // Save result for first region (used in evaluation)
        if (i == 0) {
          last_result_ = result;
          has_last_result_ = true;
        }
        
+       // Determine if object is unknown
        std::string label_text;
        cv::Scalar color;
        
        if (isUnknownObject(result.distance, unknown_threshold)) {
          label_text = "UNKNOWN";
-         color = cv::Scalar(0, 0, 255);
+         color = cv::Scalar(0, 0, 255);  // Red for unknown
        } else {
          label_text = result.label;
-         color = cv::Scalar(0, 255, 0);
+         color = cv::Scalar(0, 255, 0);  // Green for known
        }
        
+       // Draw bounding box
        cv::rectangle(baseline_frame, region_stats[i].bbox, color, 2);
        
+       // Format label with confidence and distance
        std::ostringstream oss;
        oss << label_text << " (" << static_cast<int>(result.confidence * 100) 
            << "%, d=" << std::fixed << std::setprecision(2) 
            << result.distance << ")";
        label_text = oss.str();
        
+       // Draw label with shadow for readability
        cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
        
        cv::putText(baseline_frame, label_text, text_pos, 
@@ -245,38 +276,47 @@
    
    cv::Mat eigenspace_frame = frame.clone();
    
+   // Skip if classification not active or no data
    if (!eigenspace_classification_mode_ || !eigenspace_built_ || 
        region_stats.empty() || embedding_database_.empty()) {
      return eigenspace_frame;
    }
    
+   // Process each detected region through eigenspace
    for (size_t i = 0; i < region_stats.size(); i++) {
+     // Compute orientation and OBB
      cv::Moments moments = computeCentralMoments(labels, region_stats[i].label);
      double angle = computeOrientationAngle(moments);
      cv::RotatedRect obb = computeOrientedBoundingBox(labels, region_stats[i].label,
                                                        region_stats[i].centroid, angle);
      
+     // Get extents from OBB
      float minE1, maxE1, minE2, maxE2;
      computeExtentsFromOBB(obb, minE1, maxE1, minE2, maxE2, 10.0f);
      
+     // Create clean image with background removed
      cv::Mat clean_frame;
      createBackgroundRemovedImage(frame, labels, region_stats[i].label, clean_frame);
      
+     // Prepare embedding image
      cv::Mat embimage;
      prepEmbeddingImage(clean_frame, embimage, region_stats[i].centroid.x, 
                        region_stats[i].centroid.y, angle,
                        minE1, maxE1, minE2, maxE2, 0);
      
+     // Project into eigenspace
      cv::Mat image_vector;
      prepareForEigenspace(embimage, image_vector);
      
      cv::Mat projection;
      projectIntoEigenspace(image_vector, eigenspace_, projection);
      
+     // Classify using eigenspace embedding
      std::string predicted_label;
      double distance;
      classifyEigenspace(projection, embedding_database_, predicted_label, distance);
      
+     // Save result for first region
      if (i == 0) {
        last_result_.label = predicted_label;
        last_result_.distance = distance;
@@ -284,9 +324,11 @@
        has_last_result_ = true;
      }
      
+     // Draw bounding box in orange for eigenspace
      cv::Scalar color(0, 165, 255);
      cv::rectangle(eigenspace_frame, region_stats[i].bbox, color, 2);
      
+     // Compute confidence and format label
      double confidence = computeConfidence(distance / 100.0);
      
      std::ostringstream oss;
@@ -295,6 +337,7 @@
          << distance << ")";
      std::string label_text = oss.str();
      
+     // Draw label with shadow
      cv::Point text_pos(region_stats[i].bbox.x, region_stats[i].bbox.y - 10);
      
      cv::putText(eigenspace_frame, label_text, text_pos, 
@@ -309,6 +352,7 @@
  }
  
  void ApplicationController::handleEvaluation() {
+   // Verify classification result is available
    if (!has_last_result_) {
      showErrorDialog("Evaluation Error",
                     "No classification result available!",
@@ -316,11 +360,13 @@
      return;
    }
    
+   // Prompt for ground truth label
    std::string true_label = promptForTrueLabelGUI();
    if (true_label.empty()) return;
    
    std::string predicted = last_result_.label;
    
+   // Determine which classifier was active
    ClassifierType classifier_type;
    if (eigenspace_classification_mode_) {
      classifier_type = CLASSIFIER_EIGENSPACE;
@@ -330,18 +376,23 @@
      classifier_type = CLASSIFIER_UNKNOWN;
    }
    
+   // Record evaluation result
    recordEvaluation(evaluation_results_, true_label, predicted,
                    last_result_.distance, last_result_.confidence, classifier_type);
    
+   // Save to CSV file
    saveEvaluationResults(evaluation_results_, evaluation_path_);
  }
  
  void ApplicationController::handleDatabaseManagement() {
    openDatabaseManagementGUI(database_path_);
+   
+   // Reload database after potential modifications
    reloadDatabase();
  }
  
  void ApplicationController::handleConfusionMatrixComparison() {
+   // Load evaluation results if not already in memory
    if (evaluation_results_.empty()) {
      int count = loadEvaluationResults(evaluation_path_, evaluation_results_);
      if (count <= 0) {
@@ -352,30 +403,36 @@
      }
    }
    
+   // Define object labels for confusion matrix
    std::vector<std::string> labels = {"pen", "knife", "comb", "notebook", "keys"};
    
+   // Count which classifiers have results
    std::map<ClassifierType, int> classifier_counts;
    for (const auto &result : evaluation_results_) {
      classifier_counts[result.classifier]++;
    }
    
+   // Print baseline confusion matrix to console
    if (classifier_counts[CLASSIFIER_BASELINE] > 0) {
      std::vector<std::vector<int>> baseline_matrix;
      buildConfusionMatrix(evaluation_results_, labels, baseline_matrix, CLASSIFIER_BASELINE);
      printConfusionMatrix(baseline_matrix, labels, "BASELINE");
    }
    
+   // Print eigenspace confusion matrix to console
    if (classifier_counts[CLASSIFIER_EIGENSPACE] > 0) {
      std::vector<std::vector<int>> eigenspace_matrix;
      buildConfusionMatrix(evaluation_results_, labels, eigenspace_matrix, CLASSIFIER_EIGENSPACE);
      printConfusionMatrix(eigenspace_matrix, labels, "EIGENSPACE");
    }
    
+   // Display GUI comparison window
    displayConfusionMatrixComparison(evaluation_results_, labels, 
                                    "Confusion Matrix Comparison");
  }
  
  void ApplicationController::buildEigenspaceFromDatabase() {
+   // Load baseline database
    int count = readDatabase(database_path_, database_);
    if (count <= 0) {
      showErrorDialog("Eigenspace Build Error",
@@ -384,6 +441,7 @@
      return;
    }
    
+   // Load training images saved during baseline training
    std::vector<cv::Mat> training_images;
    
    for (const auto &lf : database_) {
@@ -396,6 +454,7 @@
      }
    }
    
+   // Verify sufficient training images
    if (training_images.size() < 2) {
      showErrorDialog("Eigenspace Build Error",
                     "Need at least 2 training images!",
@@ -403,6 +462,7 @@
      return;
    }
    
+   // Build eigenspace using PCA
    ::buildEigenspace(training_images, eigenspace_, NUM_EIGENVALUES);
    saveEigenspace(eigenspace_, eigenspace_prefix_);
    eigenspace_built_ = true;
@@ -411,6 +471,7 @@
  }
  
  void ApplicationController::visualizeEmbeddings() {
+   // Load embedding database if not in memory
    if (embedding_database_.empty()) {
      int count = loadEmbeddingDatabase(embedding_database_, embedding_db_path_);
      if (count <= 0) {
@@ -421,5 +482,6 @@
      }
    }
    
+   // Display 2D PCA projection of embeddings
    visualizeEmbeddings2D(embedding_database_, "Embedding Space - 2D Projection");
  }

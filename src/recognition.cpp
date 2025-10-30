@@ -1,10 +1,12 @@
 /**
  * Author: Tamir Yirga
  * Date: October 2025
- * CS 5330 Computer Vision - Project 2
+ * CS 5330 Computer Vision - Project 3
  *
- * Purpose: Implementation of nearest-neighbor classification with
- * scaled Euclidean distance for robust object recognition.
+ * Purpose: Implementation of nearest-neighbor classification with scaled
+ * Euclidean distance. Normalizes features by standard deviation to give
+ * equal weight to all dimensions. Provides robust object recognition
+ * invariant to rotation, scale, and translation.
  */
 
  #include "recognition.h"
@@ -20,6 +22,7 @@
      return -1;
    }
    
+   // Compute mean for each feature
    std::vector<double> means(7, 0.0);
    
    for (const auto &lf : database) {
@@ -36,6 +39,7 @@
      means[i] /= database.size();
    }
    
+   // Compute variance for each feature
    std::vector<double> variances(7, 0.0);
    
    for (const auto &lf : database) {
@@ -48,9 +52,12 @@
      variances[6] += std::pow(lf.features.extent - means[6], 2);
    }
    
+   // Compute standard deviation with minimum threshold
    for (int i = 0; i < 7; i++) {
      variances[i] /= database.size();
      double stdev = std::sqrt(variances[i]);
+     
+     // Prevent division by zero for constant features
      if (stdev < 1e-6) {
        stdev = 1.0;
      }
@@ -69,6 +76,7 @@
    
    double sum = 0.0;
    
+   // Compute scaled squared differences for each feature
    double diff0 = (f1.percent_filled - f2.percent_filled) / std_devs[0];
    sum += diff0 * diff0;
    
@@ -104,6 +112,7 @@
    double min_distance = std::numeric_limits<double>::max();
    std::string best_label = "";
    
+   // Find nearest neighbor by minimum distance
    for (const auto &lf : database) {
      double distance = computeScaledEuclideanDistance(unknown, lf.features, std_devs);
      
@@ -113,6 +122,7 @@
      }
    }
    
+   // Package result
    result.label = best_label;
    result.distance = min_distance;
    result.confidence = computeConfidence(min_distance);
@@ -125,6 +135,7 @@
  }
  
  double computeConfidence(double distance) {
+   // Exponential decay: closer = higher confidence
    return std::exp(-distance);
  }
  
@@ -139,6 +150,7 @@
      return -1;
    }
    
+   // Compute distance to all database entries
    std::vector<ClassificationResult> all_results;
    
    for (const auto &lf : database) {
@@ -152,11 +164,13 @@
      all_results.push_back(cr);
    }
    
+   // Sort by distance (ascending)
    std::sort(all_results.begin(), all_results.end(),
              [](const ClassificationResult &a, const ClassificationResult &b) {
                return a.distance < b.distance;
              });
    
+   // Return top K results
    int count = std::min(K, static_cast<int>(all_results.size()));
    for (int i = 0; i < count; i++) {
      results.push_back(all_results[i]);

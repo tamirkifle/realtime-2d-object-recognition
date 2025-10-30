@@ -4,6 +4,9 @@
  * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of batch processing orchestration.
+ * Coordinates complete automated workflow from training folder processing
+ * through eigenspace building, testing, and confusion matrix generation.
+ * Designed for hands-off evaluation of classification performance.
  */
 
  #include "batch.h"
@@ -25,11 +28,13 @@
    std::cout << "======================================" << std::endl;
    std::cout << "Base folder: " << base_folder_path << std::endl;
    
+   // Define input folder paths
    std::string train_folder = base_folder_path + "/train";
    std::string test_folder = base_folder_path + "/test";
    
    BatchProcessingResult result;
    
+   // Step 1: Process training folder to build database and prepare embeddings
    int status = processTrainingFolder(train_folder, base_folder_path, result);
    if (status != 0 || !result.success) {
      showErrorDialog("Batch Processing Error",
@@ -38,20 +43,24 @@
      return -1;
    }
    
+   // Define output file paths
    std::string database_path = result.database_path;
    std::string eigenspace_prefix = base_folder_path + "/eigenspace";
    std::string embedding_db_path = base_folder_path + "/embedding_db.yml";
    std::string evaluation_path = base_folder_path + "/evaluation_results.csv";
    
+   // Step 2: Build eigenspace from prepared training images
    std::cout << "\n========== BUILDING EIGENSPACE ==========" << std::endl;
    
    std::vector<cv::Mat> training_images;
    
+   // Load all prepared training images from output folder
    DIR *dir = opendir(base_folder_path.c_str());
    if (dir) {
      struct dirent *entry;
      std::vector<std::string> train_files;
      
+     // Collect all training image filenames
      while ((entry = readdir(dir)) != nullptr) {
        std::string filename = entry->d_name;
        if (filename.find("train_") == 0 && filename.find(".jpg") != std::string::npos) {
@@ -60,10 +69,12 @@
      }
      closedir(dir);
      
+     // Sort for consistent processing order
      std::sort(train_files.begin(), train_files.end());
      
      std::cout << "Loading " << train_files.size() << " prepared training images..." << std::endl;
      
+     // Load and prepare each image for eigenspace
      for (const auto &filepath : train_files) {
        cv::Mat img = cv::imread(filepath);
        if (!img.empty()) {
@@ -74,19 +85,23 @@
      }
    }
    
+   // Build eigenspace if sufficient training data
    if (training_images.size() >= 2) {
      EigenspaceData eigenspace;
      buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
      saveEigenspace(eigenspace, eigenspace_prefix);
      
+     // Step 3: Build embeddings with 4-way rotation augmentation
      std::cout << "Building embeddings with 4 rotations per label..." << std::endl;
      std::vector<EmbeddingFeature> embedding_database;
      
+     // Load rotated embedding images
      DIR *embed_dir = opendir(base_folder_path.c_str());
      if (embed_dir) {
        struct dirent *entry;
        std::vector<std::string> rotation_files;
        
+       // Collect all rotated training images
        while ((entry = readdir(embed_dir)) != nullptr) {
          std::string filename = entry->d_name;
          if (filename.find("train_") == 0 && filename.find("_r") != std::string::npos && 
@@ -98,10 +113,12 @@
        
        std::sort(rotation_files.begin(), rotation_files.end());
        
+       // Process each rotated image into eigenspace
        for (const auto &filepath : rotation_files) {
          cv::Mat img = cv::imread(filepath);
          
          if (!img.empty()) {
+           // Extract label from filename (remove rotation suffix)
            std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
            
            size_t last_r_pos = filename.rfind("_r");
@@ -110,12 +127,14 @@
            std::string label_with_number = filename.substr(6, last_r_pos - 6);
            std::string label = extractLabelFromFilename(label_with_number);
            
+           // Project into eigenspace
            cv::Mat img_vector;
            prepareForEigenspace(img, img_vector);
            
            cv::Mat projection;
            projectIntoEigenspace(img_vector, eigenspace, projection);
            
+           // Save embedding
            EmbeddingFeature ef;
            ef.label = label;
            ef.embedding = projection.clone();
@@ -126,11 +145,13 @@
        }
      }
      
+     // Save embedding database
      saveEmbeddingDatabase(embedding_database, embedding_db_path);
      std::cout << "Eigenspace built with " << training_images.size() 
                << " images and " << embedding_database.size() 
                << " embeddings saved" << std::endl;
      
+     // Display embedding statistics
      std::cout << "\nEmbedding database contents:" << std::endl;
      std::map<std::string, int> embedding_counts;
      for (const auto &ef : embedding_database) {
@@ -146,6 +167,7 @@
    
    std::cout << "====================================\n" << std::endl;
    
+   // Step 4: Process test folder and generate evaluation results
    status = processTestFolder(test_folder, database_path, eigenspace_prefix,
                               embedding_db_path, evaluation_path, result);
    
@@ -156,6 +178,7 @@
      return -1;
    }
    
+   // Display summary statistics
    std::cout << "\n========== RESULTS SUMMARY ==========" << std::endl;
    std::cout << "Training samples: " << result.train_samples_processed << std::endl;
    std::cout << "Test samples: " << result.test_samples_processed << std::endl;
@@ -164,15 +187,18 @@
    std::cout << "Evaluations: " << evaluation_path << std::endl;
    std::cout << "====================================\n" << std::endl;
    
+   // Step 5: Generate and display confusion matrices
    std::vector<EvaluationResult> eval_results;
    loadEvaluationResults(evaluation_path, eval_results);
    
    if (!eval_results.empty()) {
+     // Count results by classifier type
      std::map<ClassifierType, int> classifier_counts;
      for (const auto &er : eval_results) {
        classifier_counts[er.classifier]++;
      }
      
+     // Print baseline confusion matrix to console
      if (classifier_counts[CLASSIFIER_BASELINE] > 0) {
        std::vector<std::vector<int>> baseline_matrix;
        buildConfusionMatrix(eval_results, result.unique_labels, 
@@ -180,6 +206,7 @@
        printConfusionMatrix(baseline_matrix, result.unique_labels, "BASELINE");
      }
      
+     // Print eigenspace confusion matrix to console
      if (classifier_counts[CLASSIFIER_EIGENSPACE] > 0) {
        std::vector<std::vector<int>> eigenspace_matrix;
        buildConfusionMatrix(eval_results, result.unique_labels, 
@@ -187,6 +214,7 @@
        printConfusionMatrix(eigenspace_matrix, result.unique_labels, "EIGENSPACE");
      }
      
+     // Display GUI comparison window
      std::cout << "\nDisplaying confusion matrix comparison..." << std::endl;
      displayConfusionMatrixComparison(eval_results, result.unique_labels, 
                                      "Batch Processing - Confusion Matrix Comparison");

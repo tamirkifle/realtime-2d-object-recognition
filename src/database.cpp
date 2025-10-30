@@ -3,8 +3,9 @@
  * Date: October 2025
  * CS 5330 Computer Vision - Project 3
  *
- * Purpose: Implementation of database I/O operations for storing
- * and retrieving labeled feature vectors in CSV format.
+ * Purpose: Implementation of database I/O operations.
+ * Provides CRUD operations for labeled feature vectors stored in CSV format.
+ * Handles file operations with error checking and maintains data integrity.
  */
 
  #include "database.h"
@@ -22,6 +23,7 @@
      return -1;
    }
    
+   // Write CSV row with fixed precision for consistency
    file << label << ","
         << std::fixed << std::setprecision(6)
         << features.percent_filled << ","
@@ -50,7 +52,9 @@
    bool first_line = true;
    int index = 0;
    
+   // Parse CSV file line by line
    while (std::getline(file, line)) {
+     // Skip header row
      if (first_line) {
        first_line = false;
        continue;
@@ -58,10 +62,12 @@
      
      if (line.empty()) continue;
      
+     // Parse CSV fields
      std::stringstream ss(line);
      std::string token;
      LabeledFeature lf;
      
+     // Extract label and all 7 features
      std::getline(ss, lf.label, ',');
      
      std::getline(ss, token, ',');
@@ -122,6 +128,7 @@
      return -1;
    }
    
+   // Write CSV header row
    file << "label,percent_filled,aspect_ratio,hu_moment_1,hu_moment_2,hu_moment_3,compactness,extent" << std::endl;
    
    file.close();
@@ -133,6 +140,7 @@
                     std::map<std::string, int> &label_counts) {
    label_counts.clear();
    
+   // Count occurrences of each label
    for (const auto &lf : database) {
      label_counts[lf.label]++;
    }
@@ -141,6 +149,7 @@
  }
  
  int deleteLabelFromDatabase(const std::string &filename, const std::string &label) {
+   // Load entire database
    std::vector<LabeledFeature> database;
    int count = readDatabase(filename, database);
    
@@ -148,14 +157,17 @@
      return -1;
    }
    
+   // Rewrite database excluding target label
    std::ofstream file(filename);
    if (!file.is_open()) {
      std::cerr << "Error: Could not open database file for writing" << std::endl;
      return -1;
    }
    
+   // Write header
    file << "label,percent_filled,aspect_ratio,hu_moment_1,hu_moment_2,hu_moment_3,compactness,extent" << std::endl;
    
+   // Write entries except those with target label
    int deleted = 0;
    for (const auto &lf : database) {
      if (lf.label == label) {
@@ -179,6 +191,7 @@
  }
  
  int deleteSampleByIndex(const std::string &filename, int index) {
+   // Load entire database
    std::vector<LabeledFeature> database;
    int count = readDatabase(filename, database);
    
@@ -186,14 +199,17 @@
      return -1;
    }
    
+   // Rewrite database excluding entry at index
    std::ofstream file(filename);
    if (!file.is_open()) {
      std::cerr << "Error: Could not open database file for writing" << std::endl;
      return -1;
    }
    
+   // Write header
    file << "label,percent_filled,aspect_ratio,hu_moment_1,hu_moment_2,hu_moment_3,compactness,extent" << std::endl;
    
+   // Write all entries except the one at index
    for (int i = 0; i < count; i++) {
      if (i == index) continue;
      
@@ -216,6 +232,7 @@
  int renameLabelInDatabase(const std::string &filename, 
                            const std::string &old_label,
                            const std::string &new_label) {
+   // Load entire database
    std::vector<LabeledFeature> database;
    int count = readDatabase(filename, database);
    
@@ -223,14 +240,17 @@
      return -1;
    }
    
+   // Rewrite database with renamed labels
    std::ofstream file(filename);
    if (!file.is_open()) {
      std::cerr << "Error: Could not open database file for writing" << std::endl;
      return -1;
    }
    
+   // Write header
    file << "label,percent_filled,aspect_ratio,hu_moment_1,hu_moment_2,hu_moment_3,compactness,extent" << std::endl;
    
+   // Write entries with label replacement
    int renamed = 0;
    for (const auto &lf : database) {
      std::string label = lf.label;
@@ -255,5 +275,6 @@
  }
  
  int clearDatabase(const std::string &filename) {
+   // Simply recreate database with only header
    return createDatabase(filename);
  }

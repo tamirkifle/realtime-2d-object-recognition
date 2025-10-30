@@ -1,7 +1,7 @@
 /**
  * Author: Tamir Yirga
  * Date: October 2025
- * CS 5330 Computer Vision - Project 2
+ * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Connected components analysis and region segmentation.
  * Provides functions for identifying regions, filtering by size,
@@ -15,30 +15,37 @@
  #include <vector>
  #include <map>
  
+ /**
+  * Structure containing statistics for a single segmented region.
+  */
  struct RegionStats {
-   int label;
-   int area;
-   cv::Point centroid;
-   cv::Rect bbox;
-   bool touches_border;
+   int label;                 // Unique region identifier
+   int area;                  // Region area in pixels
+   cv::Point centroid;        // Region center point
+   cv::Rect bbox;             // Axis-aligned bounding box
+   bool touches_border;       // Whether region touches image border
  };
  
  /**
-  * Performs connected components analysis on binary image
+  * Performs connected components analysis on binary image.
+  * Uses 8-connectivity to find distinct regions.
+  * 
   * @param src Input binary image (CV_8UC1, 0=background, 255=object)
   * @param labels Output label map (CV_32S, each region has unique ID)
-  * @param stats Output statistics for each region
-  * @param centroids Output centroids for each region
-  * @return Number of regions found (including background)
+  * @param stats Output statistics matrix for each region
+  * @param centroids Output centroids matrix for each region
+  * @return Number of regions found (including background at label 0)
   */
  int connectedComponents(cv::Mat &src, cv::Mat &labels, cv::Mat &stats, 
                          cv::Mat &centroids);
  
  /**
-  * Filters regions by minimum area threshold
+  * Filters regions by minimum area threshold.
+  * Excludes background (label 0) and regions below minimum size.
+  * 
   * @param labels Input label map (CV_32S)
   * @param stats Region statistics from connectedComponentsWithStats
-  * @param min_area Minimum area in pixels
+  * @param min_area Minimum area in pixels to keep
   * @param valid_labels Output vector of labels that pass filter
   * @return Number of valid regions (excluding background)
   */
@@ -46,7 +53,9 @@
                          std::vector<int> &valid_labels);
  
  /**
-  * Extracts detailed statistics for valid regions
+  * Extracts detailed statistics for valid regions.
+  * Converts OpenCV stats matrices into convenient RegionStats structures.
+  * 
   * @param labels Label map (CV_32S)
   * @param stats Region statistics from OpenCV
   * @param centroids Region centroids from OpenCV
@@ -59,15 +68,19 @@
                         std::vector<RegionStats> &region_stats);
  
  /**
-  * Checks if region touches image border
+  * Checks if region touches image border.
+  * Useful for filtering out incomplete objects at frame edges.
+  * 
   * @param bbox Region bounding box
   * @param image_size Size of the image
-  * @return true if region touches border
+  * @return true if region touches any border
   */
  bool touchesBorder(const cv::Rect &bbox, cv::Size image_size);
  
  /**
-  * Creates colored region map for visualization
+  * Creates colored region map for visualization.
+  * Assigns random colors to regions with optional temporal consistency.
+  * 
   * @param labels Label map (CV_32S)
   * @param valid_labels Vector of region IDs to colorize
   * @param dst Output color image (CV_8UC3)
@@ -80,7 +93,9 @@
                             std::map<int, std::pair<cv::Point, cv::Vec3b>> *color_memory = nullptr);
  
  /**
-  * Finds the N largest regions by area
+  * Finds the N largest regions by area.
+  * Sorts regions in descending order of size.
+  * 
   * @param region_stats Vector of region statistics
   * @param N Number of largest regions to return
   * @param largest_regions Output vector of N largest regions
@@ -90,8 +105,9 @@
                         std::vector<RegionStats> &largest_regions);
  
  /**
-  * Finds most central region that doesn't touch border
-  * Good strategy for single-object recognition
+  * Finds most central region that doesn't touch border.
+  * Good strategy for single-object recognition where object is centered.
+  * 
   * @param region_stats Vector of region statistics
   * @param image_size Size of the image
   * @param central_region Output most central region
@@ -101,12 +117,14 @@
                        cv::Size image_size, RegionStats &central_region);
  
  /**
-  * Draws region information on image (centroids, bounding boxes, labels)
+  * Draws region information on image (centroids, bounding boxes, labels).
+  * Flexible overlay function for debugging and visualization.
+  * 
   * @param src Input/output color image (CV_8UC3)
   * @param region_stats Vector of regions to draw
-  * @param draw_bbox Draw bounding boxes
-  * @param draw_centroid Draw centroids
-  * @param draw_label Draw region labels/area
+  * @param draw_bbox Draw bounding boxes if true
+  * @param draw_centroid Draw centroids if true
+  * @param draw_label Draw region labels/area if true
   * @return 0 on success
   */
  int drawRegionInfo(cv::Mat &src, std::vector<RegionStats> &region_stats,
