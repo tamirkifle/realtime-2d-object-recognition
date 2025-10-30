@@ -14,6 +14,7 @@
  #include "video_processor.h"
  #include "application_controller.h"
  #include "batch.h"
+ #include "batch_utils.h"
  
  #define DATABASE_FILE "../data/object_db.csv"
  #define EVALUATION_FILE "../data/evaluation_results.csv"
@@ -45,7 +46,7 @@
    std::cout << "    'o' - Toggle annotated view" << std::endl;
    std::cout << "    'f' - Toggle features view" << std::endl;
    std::cout << "  Utilities:" << std::endl;
-   std::cout << "    's' - Save all frames" << std::endl;
+   std::cout << "    's' - Save all frames to screenshots/" << std::endl;
    std::cout << "    'p' - Print feature vectors" << std::endl;
    std::cout << "    'l' - Load static image" << std::endl;
    std::cout << "  Parameters:" << std::endl;
@@ -60,7 +61,7 @@
  }
  
  /**
-  * Saves all active video frames to disk with timestamp.
+  * Saves all active video frames to screenshots/ subdirectory with timestamp.
   * Includes unified GUI screenshot plus individual frame captures.
   * 
   * @param timestamp Timestamp string for filenames
@@ -80,26 +81,24 @@
                     cv::Mat &baseline, cv::Mat &eigenspace,
                     bool show_baseline, bool show_eigenspace) {
    
-   // Save unified GUI screenshot
-   cv::imwrite("unified_gui_" + timestamp + ".jpg", unified_display);
+   // Save all screenshots to screenshots/ subdirectory
+   cv::imwrite("screenshots/unified_gui_" + timestamp + ".jpg", unified_display);
+   cv::imwrite("screenshots/original_" + timestamp + ".jpg", frame);
+   cv::imwrite("screenshots/threshold_" + timestamp + ".jpg", processed.thresholded);
+   cv::imwrite("screenshots/cleaned_" + timestamp + ".jpg", processed.cleaned);
+   cv::imwrite("screenshots/regions_" + timestamp + ".jpg", processed.region_map);
+   cv::imwrite("screenshots/annotated_" + timestamp + ".jpg", annotated);
+   cv::imwrite("screenshots/features_" + timestamp + ".jpg", features);
    
-   // Save individual processing stages
-   cv::imwrite("original_" + timestamp + ".jpg", frame);
-   cv::imwrite("threshold_" + timestamp + ".jpg", processed.thresholded);
-   cv::imwrite("cleaned_" + timestamp + ".jpg", processed.cleaned);
-   cv::imwrite("regions_" + timestamp + ".jpg", processed.region_map);
-   cv::imwrite("annotated_" + timestamp + ".jpg", annotated);
-   cv::imwrite("features_" + timestamp + ".jpg", features);
-   
-   std::cout << "Saved frames (timestamp: " << timestamp << ")" << std::endl;
+   std::cout << "Saved frames to screenshots/ (timestamp: " << timestamp << ")" << std::endl;
    
    // Save classification frames if active
    if (show_baseline) {
-     cv::imwrite("baseline_" + timestamp + ".jpg", baseline);
+     cv::imwrite("screenshots/baseline_" + timestamp + ".jpg", baseline);
    }
    
    if (show_eigenspace) {
-     cv::imwrite("eigenspace_" + timestamp + ".jpg", eigenspace);
+     cv::imwrite("screenshots/eigenspace_" + timestamp + ".jpg", eigenspace);
    }
  }
  
@@ -175,6 +174,9 @@
      std::string folder_path = argv[1];
      return runBatchProcessing(folder_path);
    }
+   
+   // Create screenshots directory for real-time mode
+   createDirectoryIfNotExists("screenshots");
    
    // Initialize video capture
    cv::VideoCapture capdev(3);
