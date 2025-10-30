@@ -22,6 +22,8 @@
  #include <dirent.h>
  #include <algorithm>
  #include <eigenspace.h>
+ #include <set>
+
  
  std::string getTimestamp() {
    auto now = std::time(nullptr);
@@ -406,16 +408,24 @@
        return;
      }
    }
-   
-   // Define object labels for confusion matrix
-   std::vector<std::string> labels = {"pen", "knife", "comb", "notebook", "keys"};
-   
+
+   // Extract unique labels from evaluation results
+   std::set<std::string> unique_labels_set;
+   for (const auto &result : evaluation_results_) {
+     unique_labels_set.insert(result.true_label);
+     unique_labels_set.insert(result.predicted_label);
+   }
+
+   // Convert to sorted vector for consistent matrix ordering
+   std::vector<std::string> labels(unique_labels_set.begin(),
+                                   unique_labels_set.end());
+   std::sort(labels.begin(), labels.end());
+
    // Count which classifiers have results
    std::map<ClassifierType, int> classifier_counts;
    for (const auto &result : evaluation_results_) {
      classifier_counts[result.classifier]++;
    }
-   
    // Print baseline confusion matrix to console
    if (classifier_counts[CLASSIFIER_BASELINE] > 0) {
      std::vector<std::vector<int>> baseline_matrix;
