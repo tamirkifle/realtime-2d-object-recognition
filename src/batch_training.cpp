@@ -7,6 +7,7 @@
  * Processes training folder to extract features for baseline classification
  * and prepare embedding images with 4-way rotation augmentation for robust
  * eigenspace learning. Creates both database entries and prepared images.
+ * All training images stored in organized train_images subdirectory.
  */
 
  #include "batch_training.h"
@@ -38,6 +39,13 @@
    
    std::cout << "\n========== BATCH TRAINING ==========" << std::endl;
    std::cout << "Loaded " << count << " training images" << std::endl;
+   
+   // Create train_images subdirectory for organized storage
+   std::string train_images_dir = output_folder_path + "/train_images";
+   if (createDirectoryIfNotExists(train_images_dir) != 0) {
+     std::cerr << "Error: Could not create train_images directory" << std::endl;
+     return -1;
+   }
    
    // Create output database file
    std::string database_path = output_folder_path + "/object_db.csv";
@@ -127,9 +135,9 @@
          cv::Mat rotated_embimage;
          rotateImage90Increments(embimage, rotated_embimage, rotation);
          
-         // Save rotated embedding image
+         // Save rotated embedding image to train_images subdirectory
          std::ostringstream embed_filename;
-         embed_filename << output_folder_path << "/train_" << base_filename 
+         embed_filename << train_images_dir << "/train_" << base_filename 
                         << "_r" << (rotation * 90) << ".jpg";
          
          cv::imwrite(embed_filename.str(), rotated_embimage);
@@ -137,14 +145,14 @@
                    << embed_filename.str() << " (" << rotated_embimage.cols 
                    << "x" << rotated_embimage.rows << ")" << std::endl;
          
-         // Prepare and save 64x64 debug visualization
+         // Prepare and save 64x64 debug visualization to train_images subdirectory
          cv::Mat image_vector;
          prepareForEigenspace(rotated_embimage, image_vector);
          cv::Mat final_64x64 = image_vector.reshape(1, 64);
          final_64x64.convertTo(final_64x64, CV_8U);
          
          std::ostringstream debug_filename;
-         debug_filename << output_folder_path << "/debug_64x64_" << base_filename 
+         debug_filename << train_images_dir << "/debug_64x64_" << base_filename 
                         << "_r" << (rotation * 90) << ".jpg";
          cv::imwrite(debug_filename.str(), final_64x64);
          std::cout << "    Saved 64x64: " << debug_filename.str() << std::endl;
@@ -165,6 +173,7 @@
    // Display summary statistics
    std::cout << "Processed " << result.train_samples_processed << " training samples" << std::endl;
    std::cout << "Unique labels: " << result.unique_labels.size() << std::endl;
+   std::cout << "Training images stored in: " << train_images_dir << std::endl;
    std::cout << "====================================\n" << std::endl;
    
    result.success = true;

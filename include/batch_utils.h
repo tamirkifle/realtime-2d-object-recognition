@@ -6,7 +6,7 @@
  * Purpose: Utility functions for batch processing operations.
  * Provides common functionality for loading images from directories,
  * extracting features from images, rotating images for augmentation,
- * and parsing filenames for object labels.
+ * parsing filenames for object labels, and directory management.
  */
 
  #ifndef BATCH_UTILS_H
@@ -27,6 +27,15 @@
    std::string label;       // Object label extracted from filename
    cv::Mat image;           // Loaded image data
  };
+ 
+ /**
+  * Creates directory if it doesn't exist.
+  * Handles nested directory creation automatically.
+  * 
+  * @param path Directory path to create
+  * @return 0 on success, -1 on error
+  */
+ int createDirectoryIfNotExists(const std::string &path);
  
  /**
   * Extracts object label from filename by removing digits and extension.

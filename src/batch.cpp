@@ -6,7 +6,7 @@
  * Purpose: Implementation of batch processing orchestration.
  * Coordinates complete automated workflow from training folder processing
  * through eigenspace building, testing, and confusion matrix generation.
- * Designed for hands-off evaluation of classification performance.
+ * Implements one-shot learning via embedding averaging across rotations.
  */
 
  #include "batch.h"
@@ -54,8 +54,9 @@
    
    std::vector<cv::Mat> training_images;
    
-   // Load all prepared training images from output folder
-   DIR *dir = opendir(base_folder_path.c_str());
+   // Load all prepared training images from train_images subdirectory
+   std::string train_images_dir = base_folder_path + "/train_images";
+   DIR *dir = opendir(train_images_dir.c_str());
    if (dir) {
      struct dirent *entry;
      std::vector<std::string> train_files;
@@ -64,7 +65,7 @@
      while ((entry = readdir(dir)) != nullptr) {
        std::string filename = entry->d_name;
        if (filename.find("train_") == 0 && filename.find(".jpg") != std::string::npos) {
-         train_files.push_back(base_folder_path + "/" + filename);
+         train_files.push_back(train_images_dir + "/" + filename);
        }
      }
      closedir(dir);
@@ -91,12 +92,13 @@
      buildEigenspace(training_images, eigenspace, NUM_EIGENVALUES);
      saveEigenspace(eigenspace, eigenspace_prefix);
      
-     // Step 3: Build embeddings with 4-way rotation augmentation
-     std::cout << "Building embeddings with 4 rotations per label..." << std::endl;
+     // Step 3: Build one-shot embeddings with rotation averaging
+     std::cout << "Building one-shot embeddings (averaging 4 rotations per label)..." << std::endl;
      std::vector<EmbeddingFeature> embedding_database;
      
-     // Load rotated embedding images
-     DIR *embed_dir = opendir(base_folder_path.c_str());
+     // Load rotated embedding images from train_images subdirectory
+     std::string train_images_dir = base_folder_path + "/train_images";
+     DIR *embed_dir = opendir(train_images_dir.c_str());
      if (embed_dir) {
        struct dirent *entry;
        std::vector<std::string> rotation_files;
@@ -106,41 +108,68 @@
          std::string filename = entry->d_name;
          if (filename.find("train_") == 0 && filename.find("_r") != std::string::npos && 
              filename.find(".jpg") != std::string::npos) {
-           rotation_files.push_back(base_folder_path + "/" + filename);
+           rotation_files.push_back(train_images_dir + "/" + filename);
          }
        }
        closedir(embed_dir);
        
        std::sort(rotation_files.begin(), rotation_files.end());
        
-       // Process each rotated image into eigenspace
+       // Group rotation files by base label for averaging
+       std::map<std::string, std::vector<std::string>> label_to_rotation_files;
+       
        for (const auto &filepath : rotation_files) {
-         cv::Mat img = cv::imread(filepath);
+         std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
          
-         if (!img.empty()) {
-           // Extract label from filename (remove rotation suffix)
-           std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
+         size_t last_r_pos = filename.rfind("_r");
+         if (last_r_pos == std::string::npos) continue;
+         
+         std::string label_with_number = filename.substr(6, last_r_pos - 6);
+         std::string label = extractLabelFromFilename(label_with_number);
+         
+         label_to_rotation_files[label].push_back(filepath);
+       }
+       
+       // Process each label: project all rotations and average embeddings
+       for (const auto &label_pair : label_to_rotation_files) {
+         const std::string &label = label_pair.first;
+         const std::vector<std::string> &files = label_pair.second;
+         
+         std::vector<cv::Mat> rotation_embeddings;
+         
+         // Project each rotation into eigenspace
+         for (const auto &filepath : files) {
+           cv::Mat img = cv::imread(filepath);
            
-           size_t last_r_pos = filename.rfind("_r");
-           if (last_r_pos == std::string::npos) continue;
+           if (!img.empty()) {
+             cv::Mat img_vector;
+             prepareForEigenspace(img, img_vector);
+             
+             cv::Mat projection;
+             projectIntoEigenspace(img_vector, eigenspace, projection);
+             
+             rotation_embeddings.push_back(projection);
+           }
+         }
+         
+         // Average embeddings to create single one-shot prototype
+         if (!rotation_embeddings.empty()) {
+           cv::Mat averaged_embedding = cv::Mat::zeros(1, rotation_embeddings[0].cols, CV_32F);
            
-           std::string label_with_number = filename.substr(6, last_r_pos - 6);
-           std::string label = extractLabelFromFilename(label_with_number);
+           for (const auto &emb : rotation_embeddings) {
+             averaged_embedding += emb;
+           }
+           averaged_embedding /= static_cast<float>(rotation_embeddings.size());
            
-           // Project into eigenspace
-           cv::Mat img_vector;
-           prepareForEigenspace(img, img_vector);
-           
-           cv::Mat projection;
-           projectIntoEigenspace(img_vector, eigenspace, projection);
-           
-           // Save embedding
+           // Store single averaged embedding
            EmbeddingFeature ef;
            ef.label = label;
-           ef.embedding = projection.clone();
+           ef.embedding = averaged_embedding.clone();
            embedding_database.push_back(ef);
            
-           std::cout << "  Created embedding: " << label << " (from " << filename << ")" << std::endl;
+           std::cout << "  Created one-shot embedding: " << label 
+                     << " (averaged from " << rotation_embeddings.size() 
+                     << " rotations)" << std::endl;
          }
        }
      }
@@ -149,16 +178,17 @@
      saveEmbeddingDatabase(embedding_database, embedding_db_path);
      std::cout << "Eigenspace built with " << training_images.size() 
                << " images and " << embedding_database.size() 
-               << " embeddings saved" << std::endl;
+               << " one-shot embeddings saved" << std::endl;
      
-     // Display embedding statistics
-     std::cout << "\nEmbedding database contents:" << std::endl;
+     // Display one-shot embedding statistics
+     std::cout << "\nOne-shot embedding database contents:" << std::endl;
      std::map<std::string, int> embedding_counts;
      for (const auto &ef : embedding_database) {
        embedding_counts[ef.label]++;
      }
      for (const auto &pair : embedding_counts) {
-       std::cout << "  " << pair.first << ": " << pair.second << " embeddings" << std::endl;
+       std::cout << "  " << pair.first << ": " << pair.second 
+                 << " embedding (one-shot)" << std::endl;
      }
      
    } else {

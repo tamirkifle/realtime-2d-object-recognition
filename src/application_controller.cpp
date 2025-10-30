@@ -6,6 +6,7 @@
  * Purpose: Implementation of application controller coordinating workflows.
  * Manages interaction between GUI, database, classifiers, and eigenspace
  * for seamless training, classification, and evaluation operations.
+ * Handles automatic directory creation for organized file storage.
  */
 
  #include "application_controller.h"
@@ -13,6 +14,7 @@
  #include "confusion_matrix_gui.h"
  #include "gui.h"
  #include "embedding_viz.h"
+ #include "batch_utils.h"
  #include <iostream>
  #include <sstream>
  #include <iomanip>
@@ -38,6 +40,9 @@
      eigenspace_classification_mode_(false),
      eigenspace_built_(false),
      has_last_result_(false) {
+   
+   // Ensure train_images subdirectory exists for real-time training
+   createDirectoryIfNotExists("../data/train_images");
    
    // Load database if it exists, otherwise create new one
    if (databaseExists(database_path_)) {
@@ -96,8 +101,8 @@
                      region_stats[0].centroid.y, angle,
                      minE1, maxE1, minE2, maxE2, 0);
    
-   // Save embedding image for later eigenspace building
-   std::string train_image_file = "../data/train_" + label + "_" + 
+   // Save embedding image to train_images subdirectory for later eigenspace building
+   std::string train_image_file = "../data/train_images/train_" + label + "_" + 
                                   getTimestamp() + ".jpg";
    cv::imwrite(train_image_file, embimage);
    
@@ -441,11 +446,11 @@
      return;
    }
    
-   // Load training images saved during baseline training
+   // Load training images from train_images subdirectory
    std::vector<cv::Mat> training_images;
    
    for (const auto &lf : database_) {
-     std::string image_file = "../data/train_" + lf.label + ".jpg";
+     std::string image_file = "../data/train_images/train_" + lf.label + ".jpg";
      cv::Mat img = cv::imread(image_file);
      if (!img.empty()) {
        cv::Mat img_vector;

@@ -5,7 +5,8 @@
  *
  * Purpose: Implementation of batch processing utility functions.
  * Provides common operations for directory scanning, image loading,
- * label extraction, rotation augmentation, and feature extraction.
+ * label extraction, rotation augmentation, feature extraction, and
+ * directory management.
  */
 
  #include "batch_utils.h"
@@ -15,6 +16,30 @@
  #include <iostream>
  #include <dirent.h>
  #include <algorithm>
+ #include <sys/stat.h>
+ 
+ int createDirectoryIfNotExists(const std::string &path) {
+   struct stat info;
+   
+   // Check if directory already exists
+   if (stat(path.c_str(), &info) == 0) {
+     if (info.st_mode & S_IFDIR) {
+       return 0;  // Directory exists
+     } else {
+       std::cerr << "Error: Path exists but is not a directory: " << path << std::endl;
+       return -1;
+     }
+   }
+   
+   // Create directory with read/write/execute permissions
+   if (mkdir(path.c_str(), 0755) != 0) {
+     std::cerr << "Error: Could not create directory: " << path << std::endl;
+     return -1;
+   }
+   
+   std::cout << "Created directory: " << path << std::endl;
+   return 0;
+ }
  
  std::string extractLabelFromFilename(const std::string &filename) {
    std::string name = filename;
