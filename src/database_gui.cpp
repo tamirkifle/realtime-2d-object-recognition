@@ -15,37 +15,58 @@
  #include <sstream>
  #include <map>
  
- std::string promptForLabelGUI() {
-   std::string label = "";
-   cv::Mat dialog(200, 500, CV_8UC3, cv::Scalar(50, 50, 50));
-   
-   cv::namedWindow("Enter Object Label", cv::WINDOW_AUTOSIZE);
-   
-   while (true) {
-     dialog.setTo(cv::Scalar(50, 50, 50));
+std::string promptForLabelGUI(const std::string &mode) {
+  std::string label = "";
+  cv::Mat dialog(200, 500, CV_8UC3, cv::Scalar(50, 50, 50));
+  
+  cv::namedWindow("Enter Object Label", cv::WINDOW_AUTOSIZE);
+  
+  // Choose colors and text based on training mode
+  cv::Scalar header_color;
+  std::string header_text;
+  std::string subtitle_text;
+  
+  if (mode == "eigenspace") {
+    header_color = cv::Scalar(100, 200, 255);  // Orange/gold for eigenspace
+    header_text = "EIGENSPACE TRAINING";
+    subtitle_text = "Save to eigenspace embedding database";
+  } else {
+    header_color = cv::Scalar(255, 200, 100);  // Blue for baseline
+    header_text = "BASELINE TRAINING";
+    subtitle_text = "Save features + prepare embedding image";
+  }
+  
+  while (true) {
+    dialog.setTo(cv::Scalar(50, 50, 50));
+    
+    // Draw dialog header
+    cv::putText(dialog, header_text, cv::Point(120, 35),
+                cv::FONT_HERSHEY_SIMPLEX, 0.7, header_color, 2);
+    
+    // Draw subtitle
+    cv::putText(dialog, subtitle_text, cv::Point(80, 55),
+                cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(180, 180, 180), 1);
+
      
-     // Draw dialog header
-     cv::putText(dialog, "TRAINING MODE", cv::Point(150, 35),
-                 cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(100, 200, 255), 2);
-     
-     cv::putText(dialog, "Enter object label/name:", cv::Point(20, 75),
-                 cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
-     
-     // Draw text input box
-     cv::rectangle(dialog, cv::Point(20, 90), cv::Point(480, 125),
-                   cv::Scalar(70, 70, 70), -1);
-     cv::rectangle(dialog, cv::Point(20, 90), cv::Point(480, 125),
-                   cv::Scalar(150, 150, 150), 2);
-     
-     cv::putText(dialog, label, cv::Point(30, 112),
-                 cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 1);
-     
-     // Draw instructions
-     cv::putText(dialog, "Press ENTER to confirm, ESC to cancel", cv::Point(80, 160),
-                 cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(180, 180, 180), 1);
-     
-     cv::putText(dialog, "Type: Backspace to delete", cv::Point(120, 180),
-                 cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(150, 150, 150), 1);
+    cv::putText(dialog, "Enter object label/name:", cv::Point(20, 80),
+                cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
+    
+    // Draw text input box
+    cv::rectangle(dialog, cv::Point(20, 95), cv::Point(480, 130),
+                  cv::Scalar(70, 70, 70), -1);
+    cv::rectangle(dialog, cv::Point(20, 95), cv::Point(480, 130),
+                  cv::Scalar(150, 150, 150), 2);
+    
+    cv::putText(dialog, label, cv::Point(30, 117),
+                cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 1);
+    
+    // Draw instructions
+    cv::putText(dialog, "Press ENTER to confirm, ESC to cancel", cv::Point(80, 165),
+                cv::FONT_HERSHEY_SIMPLEX, 0.4, cv::Scalar(180, 180, 180), 1);
+    
+    cv::putText(dialog, "Type: Backspace to delete", cv::Point(120, 185),
+                cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(150, 150, 150), 1);
+
      
      cv::imshow("Enter Object Label", dialog);
      

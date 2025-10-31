@@ -19,9 +19,10 @@
   * Used during training to collect object names interactively.
   * Provides text input with visual feedback and validation.
   * 
+  * @param mode Training mode ("baseline" or "eigenspace")
   * @return Label string entered by user (empty string if cancelled)
   */
- std::string promptForLabelGUI();
+ std::string promptForLabelGUI(const std::string &mode = "baseline");
  
  /**
   * Opens interactive database management GUI.

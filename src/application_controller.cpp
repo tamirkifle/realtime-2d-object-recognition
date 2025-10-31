@@ -80,7 +80,7 @@ void ApplicationController::handleBaselineTraining(
   }
 
   // Prompt for object label via GUI
-  std::string label = promptForLabelGUI();
+  std::string label = promptForLabelGUI("baseline");
   if (label.empty())
     return;
 
@@ -126,7 +126,7 @@ void ApplicationController::handleEigenspaceTraining(
   }
 
   // Prompt for object label via GUI
-  std::string label = promptForLabelGUI();
+  std::string label = promptForLabelGUI("eigenspace");
   if (label.empty())
     return;
 
