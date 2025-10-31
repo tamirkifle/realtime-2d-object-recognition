@@ -226,11 +226,17 @@
      // Process frame through pipeline
      ProcessedFrame processed = processor.process(frame, params);
      
-     // Generate visualization frames
-     cv::Mat annotated = processor.createAnnotatedView(frame, processed.region_stats);
-     cv::Mat features = processor.createFeaturesView(frame, processed.labels,
-                                                     processed.region_stats,
-                                                     processed.feature_vectors);
+    // Generate visualization frames
+    cv::Mat annotated = processor.createAnnotatedView(frame, processed.region_stats);
+    cv::Mat features = processor.createFeaturesView(frame, processed.labels,
+                                                    processed.region_stats,
+                                                    processed.feature_vectors);
+    
+    // Prepare embedding debug view (shows rotated/extracted region)
+    cv::Mat embedding_debug_view;
+    if (!processed.embedding_debug_images.empty()) {
+      embedding_debug_view = processed.embedding_debug_images[0];  // Show first region
+    }
      
      cv::Mat baseline = controller.createBaselineView(frame, processed.region_stats,
                                                       processed.feature_vectors,
@@ -250,6 +256,8 @@
      gui.setFeed("Features", features, show_features);
      gui.setFeed("Baseline", baseline, controller.isBaselineActive());
      gui.setFeed("Eigenspace", eigenspace, controller.isEigenspaceActive());
+     gui.setFeed("Embed Debug", embedding_debug_view, !embedding_debug_view.empty());
+
      
      // Update GUI state
      GUIState gui_state;
@@ -345,13 +353,13 @@
      } else if (key == '-' || key == '_') {
        params.manual_threshold = std::max(0, params.manual_threshold - 5);
      } else if (key == '[') {
-       params.morph_close_size = std::max(0, params.morph_close_size - 2);
+       params.morph_close_size = std::max(0, params.morph_close_size - 1);
      } else if (key == ']') {
-       params.morph_close_size = std::min(21, params.morph_close_size + 2);
+       params.morph_close_size = std::min(21, params.morph_close_size + 1);
      } else if (key == '{') {
-       params.morph_open_size = std::max(0, params.morph_open_size - 2);
+       params.morph_open_size = std::max(0, params.morph_open_size - 1);
      } else if (key == '}') {
-       params.morph_open_size = std::min(21, params.morph_open_size + 2);
+       params.morph_open_size = std::min(21, params.morph_open_size + 1);
      } else if (key == '<' || key == ',') {
        params.min_area_percent = std::max(0.1f, params.min_area_percent - 0.1f);
      } else if (key == '>' || key == '.') {

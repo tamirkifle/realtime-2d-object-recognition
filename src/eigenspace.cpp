@@ -15,6 +15,40 @@
  #include <cmath>
  #include <limits>
  
+ /**
+ * Canonicalizes orientation by ensuring consistent vertical alignment.
+ * Computes center of mass along secondary axis and flips if needed.
+ * 
+ * @param image Input image (rotated so primary axis is horizontal)
+ * @param labels Label map (rotated)
+ * @param region_label Region to analyze
+ * @return true if image should be flipped vertically
+ */
+bool shouldFlipVertically(cv::Mat &image, cv::Mat &labels, int region_label) {
+  double sum_y = 0.0;
+  int count = 0;
+  
+  int center_y = labels.rows / 2;
+  
+  // Compute weighted centroid along Y-axis for the region
+  for (int i = 0; i < labels.rows; i++) {
+    int *label_row = labels.ptr<int>(i);
+    for (int j = 0; j < labels.cols; j++) {
+      if (label_row[j] == region_label) {
+        sum_y += (i - center_y);  // Relative to image center
+        count++;
+      }
+    }
+  }
+  
+  if (count == 0) return false;
+  
+  double avg_y = sum_y / count;
+  
+  // If center of mass is above center (negative Y), flip to make it below
+  return avg_y < 0;
+}
+
  int createBackgroundRemovedImage(cv::Mat &src, cv::Mat &labels, int region_label,
                                   cv::Mat &dst) {
    // Create white background image

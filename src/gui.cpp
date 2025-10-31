@@ -55,7 +55,7 @@
    std::vector<std::string> feed_order = {
      "Original", "Thresholded", "Cleaned",
      "Regions", "Annotated", "Features",
-     "Baseline", "Eigenspace", "Empty"
+     "Baseline", "Eigenspace", "Embed Debug"
    };
    
    int feed_idx = 0;

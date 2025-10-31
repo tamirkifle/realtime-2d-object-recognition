@@ -42,6 +42,7 @@
    std::vector<RegionStats> region_stats;      // Region statistics
    std::vector<FeatureVector> feature_vectors; // Extracted features
    std::vector<cv::Mat> prepared_embeddings;   // 64x64 prepared for eigenspace
+   std::vector<cv::Mat> embedding_debug_images;  // Debug view of rotated/extracted regions
    int num_regions;                            // Total region count
  };
  

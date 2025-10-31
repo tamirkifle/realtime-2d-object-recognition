@@ -72,9 +72,12 @@
      prepEmbeddingImage(clean_frame, embimage, rs.centroid.x, rs.centroid.y, angle,
                        minE1, maxE1, minE2, maxE2, 0);
      
+     // Store debug image to visualize rotation/extraction
+     result.embedding_debug_images.push_back(embimage.clone());
+     
      cv::Mat image_vector;
      prepareForEigenspace(embimage, image_vector);
-     
+      
      cv::Mat final_64x64 = image_vector.reshape(1, 64);
      final_64x64.convertTo(final_64x64, CV_8U);
      
