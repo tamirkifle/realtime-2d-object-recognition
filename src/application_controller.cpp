@@ -145,15 +145,18 @@ void ApplicationController::handleEigenspaceTraining(
   createBackgroundRemovedImage(frame, labels, region_stats[0].label,
                                clean_frame);
 
-  // Prepare embedding image
-  cv::Mat embimage;
-  prepEmbeddingImage(clean_frame, embimage, region_stats[0].centroid.x,
-                     region_stats[0].centroid.y, angle, minE1, maxE1, minE2,
-                     maxE2, 0);
+    // Prepare embedding image
+    cv::Mat embimage;
+    prepEmbeddingImage(clean_frame, embimage, region_stats[0].centroid.x,
+                       region_stats[0].centroid.y, angle, minE1, maxE1, minE2,
+                       maxE2, 0);
+    
+    // Ensure canonical orientation
+    ensureCanonicalOrientation(embimage);
 
-  // Project into eigenspace
-  cv::Mat image_vector;
-  prepareForEigenspace(embimage, image_vector);
+    // Project into eigenspace
+    cv::Mat image_vector;
+    prepareForEigenspace(embimage, image_vector);
 
   cv::Mat projection;
   projectIntoEigenspace(image_vector, eigenspace_, projection);
@@ -305,38 +308,24 @@ cv::Mat ApplicationController::createEigenspaceView(
                        region_stats[i].centroid.y, angle, minE1, maxE1, minE2,
                        maxE2, 0);
 
-    // Generate 4 rotations and average embeddings (consistent with training)
-    std::vector<cv::Mat> rotation_embeddings;
+    // Ensure canonical orientation
+    ensureCanonicalOrientation(embimage);
+    
+    // Prepare for eigenspace (resize to 64x64)
+    cv::Mat image_vector;
+    prepareForEigenspace(embimage, image_vector);
 
-    for (int rotation = 0; rotation < 4; rotation++) {
-      cv::Mat rotated_embimage;
-      rotateImage90Increments(embimage, rotated_embimage, rotation);
+    // Project into eigenspace
+    cv::Mat projection;
+    projectIntoEigenspace(image_vector, eigenspace_, projection);
 
-      // Prepare for eigenspace (resize to 64x64)
-      cv::Mat image_vector;
-      prepareForEigenspace(rotated_embimage, image_vector);
-
-      // Project into eigenspace
-      cv::Mat projection;
-      projectIntoEigenspace(image_vector, eigenspace_, projection);
-
-      rotation_embeddings.push_back(projection);
-    }
-
-    // Average the 4 rotation embeddings
-    cv::Mat averaged_embedding =
-        cv::Mat::zeros(1, rotation_embeddings[0].cols, CV_32F);
-    for (const auto &emb : rotation_embeddings) {
-      averaged_embedding += emb;
-    }
-    averaged_embedding /= 4.0f;
-
-    // Classify using averaged embedding
+    // Classify using single canonical embedding
     std::string predicted_label;
     double distance;
     double confidence;
-    classifyEigenspace(averaged_embedding, embedding_database_, predicted_label,
+    classifyEigenspace(projection, embedding_database_, predicted_label,
                        distance, confidence, softmax_temperature);
+
 
     // Save result for first region (save actual prediction even if unknown)
     if (i == 0) {

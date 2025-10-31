@@ -261,26 +261,22 @@
                      largest.centroid.y, angle,
                      minE1, maxE1, minE2, maxE2, 0);
    
-   // Generate 4 rotated 64x64 versions ready for eigenspace PCA
-   for (int rotation = 0; rotation < 4; rotation++) {
-     cv::Mat rotated_embimage;
-     rotateImage90Increments(embimage, rotated_embimage, rotation);
-     
-     // Prepare for eigenspace (resize to 64x64)
-     cv::Mat image_vector;
-     prepareForEigenspace(rotated_embimage, image_vector);
-     cv::Mat final_64x64 = image_vector.reshape(1, 64);
-     final_64x64.convertTo(final_64x64, CV_8U);
-     
-     // Save 64x64 prepared image as primary training file
-     std::ostringstream train_filename;
-     train_filename << output_dir << "/" << filename_prefix 
-                    << "_r" << (rotation * 90) << ".jpg";
-     
-     cv::imwrite(train_filename.str(), final_64x64);
-     std::cout << "  Rotation " << (rotation * 90) << "°: Saved 64x64 " 
-               << train_filename.str() << std::endl;
-   }
+      // Ensure canonical orientation
+      ensureCanonicalOrientation(embimage);
+    
+      // Prepare for eigenspace (resize to 64x64)
+      cv::Mat image_vector;
+      prepareForEigenspace(embimage, image_vector);
+      cv::Mat final_64x64 = image_vector.reshape(1, 64);
+      final_64x64.convertTo(final_64x64, CV_8U);
+      
+      // Save single canonical 64x64 image
+      std::ostringstream train_filename;
+      train_filename << output_dir << "/" << filename_prefix << ".jpg";
+      
+      cv::imwrite(train_filename.str(), final_64x64);
+      std::cout << "  Saved canonical 64x64: " << train_filename.str() << std::endl;
+  
    
    return 0;
  }

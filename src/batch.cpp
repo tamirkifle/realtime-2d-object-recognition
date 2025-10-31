@@ -104,77 +104,47 @@
        struct dirent *entry;
        std::vector<std::string> rotation_files;
        
-       // Collect all rotated training images
+       // Collect all canonical training images (no longer have _r rotation suffix)
        while ((entry = readdir(embed_dir)) != nullptr) {
-         std::string filename = entry->d_name;
-         if (filename.find("train_") == 0 && filename.find("_r") != std::string::npos && 
-             filename.find(".jpg") != std::string::npos) {
-           rotation_files.push_back(train_images_dir + "/" + filename);
-         }
-       }
-       closedir(embed_dir);
-       
-       std::sort(rotation_files.begin(), rotation_files.end());
-       
-       // Group rotation files by base label for averaging
-       std::map<std::string, std::vector<std::string>> label_to_rotation_files;
-       
-       for (const auto &filepath : rotation_files) {
-         std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
-         
-         size_t last_r_pos = filename.rfind("_r");
-         if (last_r_pos == std::string::npos) continue;
-         
-         std::string label_with_number = filename.substr(6, last_r_pos - 6);
-         std::string label = extractLabelFromFilename(label_with_number);
-         
-         label_to_rotation_files[label].push_back(filepath);
-       }
-       
-       // Process each label: project all rotations and average embeddings
-       for (const auto &label_pair : label_to_rotation_files) {
-         const std::string &label = label_pair.first;
-         const std::vector<std::string> &files = label_pair.second;
-         
-         std::vector<cv::Mat> rotation_embeddings;
-         
-         // Project each rotation into eigenspace
-         for (const auto &filepath : files) {
-           cv::Mat img = cv::imread(filepath, cv::IMREAD_GRAYSCALE);
-           
-           if (!img.empty()) {
-             // Images are already 64x64 and prepared, just flatten and project
-             img.convertTo(img, CV_32F);
-             cv::Mat image_vector = img.reshape(1, 1);
-             
-             cv::Mat projection;
-             projectIntoEigenspace(image_vector, eigenspace, projection);
-             
-             rotation_embeddings.push_back(projection);
-           }
-         }
-         
-         // Average embeddings to create single one-shot prototype
-         if (!rotation_embeddings.empty()) {
-           cv::Mat averaged_embedding = cv::Mat::zeros(1, rotation_embeddings[0].cols, CV_32F);
-           
-           for (const auto &emb : rotation_embeddings) {
-             averaged_embedding += emb;
-           }
-           averaged_embedding /= static_cast<float>(rotation_embeddings.size());
-           
-           // Store single averaged embedding
-           EmbeddingFeature ef;
-           ef.label = label;
-           ef.embedding = averaged_embedding.clone();
-           embedding_database.push_back(ef);
-           
-           std::cout << "  Created one-shot embedding: " << label 
-                     << " (averaged from " << rotation_embeddings.size() 
-                     << " rotations)" << std::endl;
-         }
-       }
-     }
+        std::string filename = entry->d_name;
+        if (filename.find("train_") == 0 && 
+            filename.find(".jpg") != std::string::npos) {
+          rotation_files.push_back(train_images_dir + "/" + filename);
+        }
+      }
+      closedir(embed_dir);
+      
+      std::sort(rotation_files.begin(), rotation_files.end());
+      
+      // Process each training image directly
+      for (const auto &filepath : rotation_files) {
+        std::string filename = filepath.substr(filepath.find_last_of('/') + 1);
+        
+        // Extract label from filename (remove "train_" prefix and ".jpg" suffix)
+        std::string label_with_suffix = filename.substr(6);  // Skip "train_"
+        std::string label = extractLabelFromFilename(label_with_suffix);
+        
+        cv::Mat img = cv::imread(filepath, cv::IMREAD_GRAYSCALE);
+        
+        if (!img.empty()) {
+          // Images are already 64x64, canonical, and prepared
+          img.convertTo(img, CV_32F);
+          cv::Mat image_vector = img.reshape(1, 1);
+          
+          cv::Mat projection;
+          projectIntoEigenspace(image_vector, eigenspace, projection);
+          
+          // Store single canonical embedding per training image
+          EmbeddingFeature ef;
+          ef.label = label;
+          ef.embedding = projection.clone();
+          embedding_database.push_back(ef);
+          
+          std::cout << "  Created embedding: " << label 
+                    << " from " << filename << std::endl;
+        }
+      }
+    }
      
      // Save embedding database
      saveEmbeddingDatabase(embedding_database, embedding_db_path);

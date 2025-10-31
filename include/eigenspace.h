@@ -215,4 +215,17 @@
  int loadEmbeddingDatabase(std::vector<EmbeddingFeature> &database,
                            const std::string &filename);
  
+/**
+ * Ensures canonical orientation by flipping image if needed.
+ * Analyzes mass distribution and flips vertically to ensure
+ * the heavier half is always on top (or bottom consistently).
+ * 
+ * @param embimage Input/output embedding image
+ * @param labels Label map in rotated space (optional, for region-specific analysis)
+ * @param region_label Region label (optional)
+ * @return 0 on success
+ */
+int ensureCanonicalOrientation(cv::Mat &embimage, 
+                                cv::Mat *labels = nullptr, 
+                                int region_label = -1);                           
  #endif

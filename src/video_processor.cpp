@@ -72,17 +72,21 @@
      prepEmbeddingImage(clean_frame, embimage, rs.centroid.x, rs.centroid.y, angle,
                        minE1, maxE1, minE2, maxE2, 0);
      
-     // Store debug image to visualize rotation/extraction
-     result.embedding_debug_images.push_back(embimage.clone());
+     // Ensure canonical orientation (always same side up)
+     ensureCanonicalOrientation(embimage);
      
      cv::Mat image_vector;
      prepareForEigenspace(embimage, image_vector);
-      
+     
      cv::Mat final_64x64 = image_vector.reshape(1, 64);
      final_64x64.convertTo(final_64x64, CV_8U);
      
+     // Store the final prepared 64x64 image for debug visualization
+     // This matches what gets saved during training
+     result.embedding_debug_images.push_back(final_64x64.clone());
+     
      result.prepared_embeddings.push_back(final_64x64);
-   }
+    }
    
    return result;
  }

@@ -196,8 +196,8 @@
 
    // Initialize processing parameters
    ProcessingParameters params;
-   float unknown_threshold = 0.7f; // Baseline unknown threshold (distance-based)
-   float eigenspace_unknown_threshold = 0.3f; // Eigenspace unknown threshold (confidence-based)
+   float unknown_threshold = 0.5f; // Baseline unknown threshold (distance-based)
+   float eigenspace_unknown_threshold = 0.8f; // Eigenspace unknown threshold (confidence-based)
    double softmax_temperature = DEFAULT_SOFTMAX_TEMPERATURE;  // Eigenspace softmax temperature
 
 

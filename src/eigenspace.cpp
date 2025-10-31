@@ -131,36 +131,25 @@ bool shouldFlipVertically(cv::Mat &image, cv::Mat &labels, int region_label) {
  }
  
  int prepareForEigenspace(cv::Mat &src, cv::Mat &dst) {
-   // Convert to grayscale if needed
-   cv::Mat gray;
-   if (src.channels() == 3) {
-     cv::cvtColor(src, gray, cv::COLOR_BGR2GRAY);
-   } else {
-     gray = src.clone();
-   }
-   
-   // Calculate new dimensions preserving aspect ratio
-   double aspect_ratio = gray.cols / (double)gray.rows;
-   int new_width = (aspect_ratio > 1.0) ? EIGENSPACE_SIZE : (int)(EIGENSPACE_SIZE * aspect_ratio);
-   int new_height = (aspect_ratio > 1.0) ? (int)(EIGENSPACE_SIZE / aspect_ratio) : EIGENSPACE_SIZE;
-   
-   // Resize image
-   cv::Mat resized;
-   cv::resize(gray, resized, cv::Size(new_width, new_height));
-   
-   // Pad to square 64x64 with white background
-   cv::Mat padded(EIGENSPACE_SIZE, EIGENSPACE_SIZE, resized.type(), cv::Scalar(255));
-   int offset_x = (EIGENSPACE_SIZE - new_width) / 2;
-   int offset_y = (EIGENSPACE_SIZE - new_height) / 2;
-   resized.copyTo(padded(cv::Rect(offset_x, offset_y, new_width, new_height)));
-   
-   // Convert to float and flatten to 1x4096 vector
-   padded.convertTo(padded, CV_32F);
-   
-   dst = padded.reshape(1, 1);
-   
-   return 0;
- }
+  // Convert to grayscale if needed
+  cv::Mat gray;
+  if (src.channels() == 3) {
+    cv::cvtColor(src, gray, cv::COLOR_BGR2GRAY);
+  } else {
+    gray = src.clone();
+  }
+  
+  // Stretch/resize directly to 64x64 (no padding, no aspect ratio preservation)
+  cv::Mat resized;
+  cv::resize(gray, resized, cv::Size(EIGENSPACE_SIZE, EIGENSPACE_SIZE));
+  
+  // Convert to float and flatten to 1x4096 vector
+  resized.convertTo(resized, CV_32F);
+  
+  dst = resized.reshape(1, 1);
+  
+  return 0;
+}
  
  int buildEigenspace(const std::vector<cv::Mat> &image_vectors,
                      EigenspaceData &eigenspace,
@@ -377,4 +366,114 @@ bool shouldFlipVertically(cv::Mat &image, cv::Mat &labels, int region_label) {
    std::cout << "Loaded " << database.size() << " embeddings from " << filename << std::endl;
    
    return database.size();
+ }
+
+ 
+ // NEW:
+ int ensureCanonicalOrientation(cv::Mat &embimage, 
+                                 cv::Mat *labels, 
+                                 int region_label) {
+   // Convert to grayscale if needed for analysis
+   cv::Mat gray;
+   if (embimage.channels() == 3) {
+     cv::cvtColor(embimage, gray, cv::COLOR_BGR2GRAY);
+   } else {
+     gray = embimage.clone();
+   }
+   
+   // Divide image into 4 quadrants
+   int mid_x = gray.cols / 2;
+   int mid_y = gray.rows / 2;
+   
+   // Calculate feature magnitude for each quadrant
+   auto computeQuadrantFeature = [](const cv::Mat &quadrant) -> double {
+     // Create binary mask for the quadrant
+     cv::Mat binary = quadrant < 250;  // Object pixels (darker than 250)
+     
+     // Compute moments for this quadrant
+     cv::Moments m = cv::moments(binary, false);
+     
+     if (m.m00 == 0) return 0.0;  // Empty quadrant
+     
+     // Calculate simple features
+     double area = m.m00;
+     double compactness = 0.0;
+     
+     // Calculate compactness if there's meaningful area
+     if (area > 10) {
+       std::vector<std::vector<cv::Point>> contours;
+       cv::Mat temp = binary.clone();
+       cv::findContours(temp, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_NONE);
+       if (!contours.empty()) {
+         double perimeter = cv::arcLength(contours[0], true);
+         compactness = (perimeter * perimeter) / (4 * CV_PI * area);
+       }
+     }
+     
+     // Calculate Hu moment 1 (scale invariant)
+     double hu[7];
+     cv::HuMoments(m, hu);
+     double hu1 = std::abs(hu[0]);
+     
+     // Compute feature magnitude from [area, compactness, hu1]
+     // Normalize area to [0,1] range based on quadrant size
+     double norm_area = area / (quadrant.rows * quadrant.cols);
+     
+     // Calculate magnitude
+     double magnitude = std::sqrt(norm_area * norm_area + 
+                                  compactness * compactness + 
+                                  hu1 * hu1);
+     
+     return magnitude;
+   };
+   
+   // Extract quadrants
+   cv::Rect tl_rect(0, 0, mid_x, mid_y);
+   cv::Rect tr_rect(mid_x, 0, gray.cols - mid_x, mid_y);
+   cv::Rect bl_rect(0, mid_y, mid_x, gray.rows - mid_y);
+   cv::Rect br_rect(mid_x, mid_y, gray.cols - mid_x, gray.rows - mid_y);
+   
+   cv::Mat tl = gray(tl_rect);
+   cv::Mat tr = gray(tr_rect);
+   cv::Mat bl = gray(bl_rect);
+   cv::Mat br = gray(br_rect);
+   
+   // Calculate feature magnitudes for each quadrant
+   double mag_tl = computeQuadrantFeature(tl);
+   double mag_tr = computeQuadrantFeature(tr);
+   double mag_bl = computeQuadrantFeature(bl);
+   double mag_br = computeQuadrantFeature(br);
+   
+   // Create a "signature" as [TL, TR, BL, BR]
+   // We want to flip to a canonical orientation where TL has highest magnitude
+   
+   // Find which quadrant has the maximum magnitude
+   double max_mag = std::max({mag_tl, mag_tr, mag_bl, mag_br});
+   
+   bool need_vertical_flip = false;
+   bool need_horizontal_flip = false;
+   
+   // Determine flips needed to move max to top-left
+   if (max_mag == mag_tr) {
+     // Max is in top-right, flip horizontally
+     need_horizontal_flip = true;
+   } else if (max_mag == mag_bl) {
+     // Max is in bottom-left, flip vertically
+     need_vertical_flip = true;
+   } else if (max_mag == mag_br) {
+     // Max is in bottom-right, flip both
+     need_vertical_flip = true;
+     need_horizontal_flip = true;
+   }
+   // If max_mag == mag_tl, no flips needed
+   
+   // Apply flips
+   if (need_vertical_flip) {
+     cv::flip(embimage, embimage, 0);  // Vertical flip
+   }
+   if (need_horizontal_flip) {
+     cv::flip(embimage, embimage, 1);  // Horizontal flip
+   }
+   
+   return 0;
  }
