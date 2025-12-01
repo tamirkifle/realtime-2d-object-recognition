@@ -34,3 +34,6 @@ lib/*
 # Report drafts
 *.pdf
 !report/final_report.pdf
+
+*.md
+!README.md
