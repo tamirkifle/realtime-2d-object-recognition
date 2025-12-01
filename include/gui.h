@@ -45,6 +45,7 @@
    int num_regions_detected;             // Current frame region count
    std::string last_classified_label;    // Most recent classification result
    double last_distance;                 // Most recent classification distance
+   bool show_embed_debug;                // Eigenspace Embedding Debug view toggle
  };
  
  /**

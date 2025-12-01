@@ -45,6 +45,7 @@
    std::cout << "    'r' - Toggle regions view" << std::endl;
    std::cout << "    'o' - Toggle annotated view" << std::endl;
    std::cout << "    'f' - Toggle features view" << std::endl;
+   std::cout << "    'w' - Toggle embed debug view" << std::endl;
    std::cout << "  Utilities:" << std::endl;
    std::cout << "    's' - Save all frames to screenshots/" << std::endl;
    std::cout << "    'p' - Print feature vectors" << std::endl;
@@ -207,6 +208,8 @@
    bool show_regions = true;
    bool show_annotated = true;
    bool show_features = true;
+   bool show_embed_debug = true;
+
    
    // Video source control
    bool use_camera = true;
@@ -256,7 +259,7 @@
      gui.setFeed("Features", features, show_features);
      gui.setFeed("Baseline", baseline, controller.isBaselineActive());
      gui.setFeed("Eigenspace", eigenspace, controller.isEigenspaceActive());
-     gui.setFeed("Embed Debug", embedding_debug_view, !embedding_debug_view.empty());
+     gui.setFeed("Embed Debug", embedding_debug_view, show_embed_debug && !embedding_debug_view.empty());
 
      
      // Update GUI state
@@ -268,6 +271,7 @@
      gui_state.show_features = show_features;
      gui_state.show_baseline = controller.isBaselineActive();
      gui_state.show_eigenspace = controller.isEigenspaceActive();
+     gui_state.show_embed_debug = show_embed_debug;
      gui_state.classification_mode = controller.isBaselineActive();
      gui_state.eigenspace_classification_mode = controller.isEigenspaceActive();
      gui_state.use_saturation = params.use_saturation;
@@ -309,6 +313,8 @@
        show_annotated = !show_annotated;
      } else if (key == 'f') {
        show_features = !show_features;
+     } else if (key == 'w') {
+       show_embed_debug = !show_embed_debug;
      } else if (key == 'p') {
        // Print feature vectors to console
        std::cout << "\n========== FEATURE VECTORS ==========" << std::endl;
