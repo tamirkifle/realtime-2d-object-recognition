@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of application controller coordinating workflows.
  * Manages interaction between GUI, database, classifiers, and eigenspace

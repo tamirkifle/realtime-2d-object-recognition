@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Custom implementation of thresholding functions WITHOUT OpenCV
  * built-ins for separating objects from background in real-time video.
@@ -247,7 +245,7 @@
      cluster1.clear();
      cluster2.clear();
      
-     // Assignment step: assign each sample to nearest cluster
+    // Clustering step: assign each sample to nearest cluster
      for (int val : samples) {
        float dist1 = std::abs(val - mean1);
        float dist2 = std::abs(val - mean2);

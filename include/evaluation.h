@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Evaluation utilities for classifier performance testing.
  * Provides functions for recording classification results, building

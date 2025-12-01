@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Object database management for storing and retrieving
  * labeled feature vectors. Uses CSV format for human-readable storage

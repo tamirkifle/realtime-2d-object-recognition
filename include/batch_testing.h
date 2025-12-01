@@ -1,7 +1,6 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
+
  *
  * Purpose: Batch testing operations for automated evaluation.
  * Processes folders of test images through both baseline and eigenspace

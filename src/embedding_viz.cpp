@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of 2D eigenspace embedding visualization.
  * Uses PCA to project high-dimensional embeddings to 2D for visual

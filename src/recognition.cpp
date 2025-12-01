@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of nearest-neighbor classification with scaled
  * Euclidean distance. Normalizes features by standard deviation to give

@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  * 
  * Purpose: Real-time 2D object recognition system.
  * Main entry point with video capture loop and keyboard command routing.

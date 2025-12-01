@@ -1,8 +1,7 @@
 /**
  * Attribution: Bruce A. Maxwell
  * Modified by: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
+
  *
  * Purpose: Utility functions for computing embeddings.
  * Original code by Bruce A. Maxwell, modified for correct coordinate

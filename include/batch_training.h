@@ -1,7 +1,6 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
+
  *
  * Purpose: Batch training operations for automated database building.
  * Processes folders of training images to extract features and prepare

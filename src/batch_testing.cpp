@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of batch testing operations.
  * Processes test folder through both baseline and eigenspace classifiers,

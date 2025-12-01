@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Video processing pipeline for object recognition.
  * Handles complete frame processing from raw camera input through

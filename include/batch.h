@@ -1,7 +1,6 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
+
  *
  * Purpose: Batch processing orchestration for automated training and evaluation.
  * Coordinates complete workflow from structured image folders through training,

@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Custom morphological filtering operations for cleaning binary images.
  * All operations implemented from scratch without OpenCV morphology functions.

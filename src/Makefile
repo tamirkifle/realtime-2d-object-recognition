@@ -1,4 +1,4 @@
-# CS5330 Project 3 - Real-time 2D Object Recognition
+# Real-time 2D Object Recognition - Build Configuration
 # Makefile
 
 CXX = g++

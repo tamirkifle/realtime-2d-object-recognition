@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of unified GUI with embedded video grid.
  * Renders 3x3 video grid with two-column control panel in single window.

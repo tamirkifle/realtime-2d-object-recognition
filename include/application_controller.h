@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Application controller for training, classification, and evaluation workflows.
  * Coordinates interaction between GUI, database, classifiers, and eigenspace system.

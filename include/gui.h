@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Unified GUI with embedded video feeds in grid layout.
  * Single window containing all video streams (3x3 grid) and control panel

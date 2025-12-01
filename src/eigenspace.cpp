@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Implementation of eigenspace-based classification using PCA.
  * Provides functions to build eigenspace from training images, project

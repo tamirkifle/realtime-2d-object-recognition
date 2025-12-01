@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: Feature extraction for region-based object recognition.
  * Computes translation, scale, and rotation invariant features using

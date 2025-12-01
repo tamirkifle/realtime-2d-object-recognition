@@ -1,7 +1,5 @@
 /**
  * Author: Tamir Yirga
- * Date: October 2025
- * CS 5330 Computer Vision - Project 3
  *
  * Purpose: GUI components for confusion matrix visualization.
  * Provides visual rendering and side-by-side comparison of classifier
